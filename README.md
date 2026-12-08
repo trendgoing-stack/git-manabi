@@ -3,7 +3,7 @@
 Git・GitHub CLI（gh）・GitHub の操作を、「やりたいこと」と「コマンド名」の両方から引ける学習向けの辞典です。
 「コミットを取り消したい」のような言葉でも、`reset` のようなコマンド名でも探せて、入力欄を埋めるだけで実行できる形のコマンドが作れます。
 
-**▶ アプリを開く: https://trendgoing-stack.github.io/git-manabi/**
+**▶ アプリを開く: https://git-manabi.trend-going.workers.dev/**
 
 登録やログインは不要です。無料で使えます。
 
