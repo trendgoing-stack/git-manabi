@@ -1,6 +1,6 @@
 # 実機確認チェックリスト（TESTING.md）
 
-iPhone（iOS 17 以降）の Safari と、ホーム画面に追加したアプリの両方で確認します。クリップボードや Service Worker は HTTPS でしか動かないため、GitHub Pages に push してから確認してください。
+iPhone（iOS 17 以降）の Safari と、ホーム画面に追加したアプリの両方で確認します。クリップボードや Service Worker は HTTPS でしか動かないため、push して、公開 URL（https://git-manabi.trend-going.workers.dev/）で確認してください。
 
 ## 検索
 

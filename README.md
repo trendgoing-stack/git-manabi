@@ -76,9 +76,17 @@ python -m http.server 8765
 
 http://localhost:8765/ を開きます（ファイルを直接開くと動きません）。
 
-### 公開（GitHub Pages）
+### 公開（Cloudflare Workers）
 
-`main` ブランチの `/ (root)` を GitHub Pages で公開しています。`main` に push すると、数分で公開中のアプリに反映されます。
+公開先は https://git-manabi.trend-going.workers.dev/ です。Cloudflare Workers（静的アセット）で公開していて、`main` に push すると自動で反映されます。
+
+最初の設定（1回だけ）：
+
+1. Cloudflare の「Workers & Pages」で GitHub のリポジトリを接続する（デプロイコマンドは `npx wrangler deploy`）
+2. Worker の「ドメイン」で、workers.dev の「プロダクション」を有効にする
+3. GitHub App「Cloudflare Workers and Pages」の Repository access に、このリポジトリが含まれていることを確かめる
+
+設定は `wrangler.jsonc`、公開しないファイルは `.assetsignore` に書いています。
 
 ### 更新するとき
 
