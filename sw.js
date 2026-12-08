@@ -2,7 +2,7 @@
 //
 // ★ アプリや辞書データを更新したら VERSION を必ず上げる（上げないと利用者に届かない）。
 //   SHELL にファイルを追加・削除したときも上げる。手順は README.md を参照。
-const VERSION = '1.1.0-1';
+const VERSION = '1.1.0-2';
 const CACHE = `gitdict-${VERSION}`;
 
 // アプリ本体（data/ の JSON は meta.json の entryFiles を読んで追加する）
@@ -103,9 +103,10 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      // 画面遷移（ホーム画面からの起動など）は、クエリに関係なく index.html を返す
+      // 画面遷移（ホーム画面からの起動など）は、クエリに関係なくトップページを返す。
+      // './index.html' は使わない：Cloudflare は /index.html を / へ転送するため、その応答はページ表示に使えない
       if (req.mode === 'navigate') {
-        const shell = (await cache.match('./index.html')) || (await cache.match('./'));
+        const shell = await cache.match('./');
         if (shell) return shell;
       }
       const hit = await cache.match(req, { ignoreSearch: true });
@@ -114,7 +115,7 @@ self.addEventListener('fetch', (event) => {
         return await fetch(req);
       } catch (err) {
         if (req.mode === 'navigate') {
-          const shell = await cache.match('./index.html');
+          const shell = await cache.match('./');
           if (shell) return shell;
         }
         throw err;
