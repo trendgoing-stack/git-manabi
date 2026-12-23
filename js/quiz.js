@@ -42,10 +42,10 @@ export function commandOf(entry) {
  * 出題の対象を集める。
  * @param {import('./types.js').Entry[]} entries
  * @param {import('./types.js').QuizItem[]} quizItems
- * @param {{tool?: string, category?: string}} scope
+ * @param {{tool?: string, category?: string, entryIds?: string[]}} scope  entryIds はテキストの節のクイズ用
  */
 export function eligible(entries, quizItems, scope = {}) {
-  const inScope = (x) => (!scope.tool || x.tool === scope.tool) && (!scope.category || x.category === scope.category);
+  const inScope = (x) => (!scope.tool || x.tool === scope.tool) && (!scope.category || x.category === scope.category) && (!scope.entryIds || scope.entryIds.includes(x.entryId ?? x.id));
   const auto = entries.filter(inScope);
   const manual = quizItems.filter(inScope);
   return { auto, manual, total: auto.length + manual.length };
@@ -162,14 +162,14 @@ export function wrongRate(stat) {
  * - normal：対象からランダムに QUIZ_SIZE 問
  * - weak：一度でも間違えた項目を、不正解率の高い順（同率なら不正解数の多い順）に出題
  * @param {{entries: import('./types.js').Entry[], quizItems: import('./types.js').QuizItem[], stats: Object<string, {ok: number, ng: number}>,
- *   scope?: {tool?: string, category?: string}, mode?: 'normal'|'weak', size?: number, rng?: Rng}} opt
+ *   scope?: {tool?: string, category?: string, entryIds?: string[]}, mode?: 'normal'|'weak', size?: number, rng?: Rng}} opt
  * @returns {Question[]}
  */
 export function buildQuiz(opt) {
   const rng = opt.rng ?? Math.random;
   const size = opt.size ?? QUIZ_SIZE;
   const { auto, manual, total } = eligible(opt.entries, opt.quizItems, opt.scope);
-  if (total < MIN_ITEMS) return [];
+  if (total < (opt.scope?.entryIds ? 1 : MIN_ITEMS)) return [];
   // 選択肢は範囲外も含めたエントリから選ぶ（範囲が狭くても4択にできるように）
   const pool = opt.entries;
   const items = [...auto.map((e) => ({ id: e.id, make: () => autoQuestion(e, pool, rng) })), ...manual.map((q) => ({ id: q.id, make: () => manualQuestion(q, rng) }))];

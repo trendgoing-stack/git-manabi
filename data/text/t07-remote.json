@@ -1,0 +1,199 @@
+{
+  "id": "t07",
+  "part": "t",
+  "order": 7,
+  "title": "第7章 リモートとやり取りする",
+  "summary": "手元の記録を GitHub に送り、GitHub の変更を手元に取り込む方法を学びます。fetch と pull の違いや、push が断られたときの対処を知っておくと、共同作業で慌てずに済みます。",
+  "minutes": 6,
+  "sections": [
+    {
+      "id": "t07-01",
+      "title": "7.1 リモートと origin",
+      "points": ["リモートは、離れた場所にあるリポジトリ", "`origin` は、そのリモートに付けた呼び名", "`origin/main` は「最後に確認したときの GitHub の main」"],
+      "digest": "リモートは GitHub などにあるリポジトリで、`origin` はその呼び名です。手元には `origin/main` という控えがあり、最後に通信したときの GitHub の状態を覚えています。",
+      "blocks": [
+        {"type": "p", "text": "GitHub にあるリポジトリのように、離れた場所にあるものを[[リモート]]と呼びます。毎回長い URL を書かなくて済むように、名前を付けて登録します。最初に登録するリモートは [[origin]] と呼ぶのが習慣です。"},
+        {"type": "code", "lang": "shell", "caption": "登録されているリモートを確かめる", "code": "git remote -v"},
+        {"type": "p", "text": "`git clone` で始めた場合は、自動で登録されています。手元で `git init` した場合は、GitHub で空のリポジトリを作り、その URL を登録します。"},
+        {
+          "type": "code",
+          "lang": "shell",
+          "caption": "手元のリポジトリを GitHub につなぐ",
+          "code": "git remote add origin https://github.com/hanako/recipe-book.git\ngit push -u origin main"
+        },
+        {"type": "note", "kind": "tip", "text": "GitHub でリポジトリを作るとき、手元にコミットがあるなら README などを追加しない「空の状態」で作りましょう。両方に別々のコミットがあると、最初の push が断られます。"},
+        {"type": "h", "text": "3つの main"},
+        {"type": "p", "text": "「main」と呼ばれるものは、実は3つあります。ここを区別できると、このあとの fetch と pull がすっきり分かります。"},
+        {
+          "type": "table",
+          "header": ["名前", "どこにあるか", "いつ動くか"],
+          "rows": [
+            ["GitHub の `main`", "GitHub", "誰かが push・マージしたとき"],
+            ["`origin/main`", "手元（GitHub の控え）", "fetch・pull・push したとき"],
+            ["`main`", "手元（自分のブランチ）", "自分がコミットや pull をしたとき"]
+          ]
+        },
+        {"type": "p", "text": "`origin/main` のような控えを[[リモート追跡ブランチ]]と呼びます。自動では更新されないので、GitHub で誰かが push しても、手元で通信するまでは古いままです。"},
+        {
+          "type": "note",
+          "kind": "pitfall",
+          "title": "パスワードを聞かれて進めない",
+          "text": "GitHub への通信で、アカウントのパスワードは使えません。ブラウザでの認証や SSH などを使います。設定が難しいと感じたら、`gh auth login` に答えていくと、Git の認証もまとめて設定できます。"
+        }
+      ],
+      "entryIds": ["git-remote-v", "git-remote-add", "git-remote-set-url", "git-clone", "gh-auth-login", "web-create-repo"],
+      "sources": [
+        {"title": "git remote（英語）", "url": "https://git-scm.com/docs/git-remote"},
+        {"title": "新しいリポジトリの作成", "url": "https://docs.github.com/ja/repositories/creating-and-managing-repositories/creating-a-new-repository"}
+      ]
+    },
+    {
+      "id": "t07-02",
+      "title": "7.2 push で送る",
+      "points": ["`git push` は、手元のコミットを GitHub に送る", "新しいブランチの1回目は `git push -u origin ブランチ名`", "送られるのはコミットだけ。コミットしていない変更は送られない"],
+      "digest": "`git push` で、手元のコミットを GitHub に送ります。新しいブランチは、1回目だけ `-u` を付けて送り先を覚えさせます。2回目からは `git push` だけで済みます。",
+      "blocks": [
+        {"type": "p", "text": "`git push` は、今いるブランチのコミットのうち、GitHub にまだないものを送ります。"},
+        {"type": "h", "text": "新しいブランチの1回目"},
+        {"type": "p", "text": "作ったばかりのブランチで `git push` だけを実行すると、送り先が決まっていないと言われます。"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "terminal",
+            "title": "recipe-book",
+            "lines": [
+              {"kind": "prompt", "text": "git push"},
+              {"kind": "ng", "text": "fatal: The current branch add-soup has"},
+              {"kind": "ng", "text": "no upstream branch."},
+              {"kind": "out", "text": "To push the current branch and set the"},
+              {"kind": "out", "text": "remote as upstream, use"},
+              {"kind": "hl", "text": "  git push --set-upstream origin add-soup"}
+            ],
+            "caption": "使うコマンドも表示してくれる"
+          }
+        },
+        {"type": "code", "lang": "shell", "caption": "-u は --set-upstream の短い形", "code": "git push -u origin add-soup"},
+        {"type": "p", "text": "`-u` を付けると、手元のブランチと GitHub のブランチが結び付きます。この結び付いた相手を[[上流ブランチ]]と呼びます。一度結び付ければ、次からは `git push` や `git pull` だけで通じます。"},
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "毎回 `-u` を付けるのが面倒なら、Git 2.37 以降では `git config --global push.autoSetupRemote true` と設定しておくと、1回目から `git push` だけで送れます。"
+        },
+        {"type": "h", "text": "送る前に確かめる"},
+        {"type": "code", "lang": "shell", "caption": "まだ main にないコミットの一覧", "code": "git status\ngit log --oneline origin/main..HEAD"},
+        {"type": "p", "text": "push すると他の人から見えるようになります。メッセージの間違いや、入れてはいけないファイルに気付くのは、push の前がいちばん楽です。"},
+        {
+          "type": "note",
+          "kind": "pitfall",
+          "text": "push したのに GitHub に反映されないときは、コミットを忘れているか、別のブランチを見ていることがほとんどです。`git status` で残っている変更とブランチ名を確かめ、GitHub の画面でも、左上のブランチの表示を切り替えてみましょう。"
+        }
+      ],
+      "entryIds": ["git-push", "git-push-upstream", "git-branch-upstream", "git-log-range"],
+      "sources": [{"title": "git push（英語）", "url": "https://git-scm.com/docs/git-push"}]
+    },
+    {
+      "id": "t07-03",
+      "title": "7.3 fetch と pull で受け取る",
+      "points": ["`git fetch` は控えを更新するだけで、手元のブランチは変えない", "`git pull` は fetch ＋ 取り込み", "作業を始める前に pull する習慣を付ける"],
+      "digest": "GitHub の変更は `git fetch` か `git pull` で受け取ります。fetch は控えの `origin/main` を更新するだけ、pull はそこから自分のブランチへの取り込みまで行います。",
+      "blocks": [
+        {
+          "type": "figure",
+          "figure": {
+            "type": "flow",
+            "steps": [
+              {"id": "a", "label": "GitHub の main", "next": [{"to": "b", "label": "fetch"}]},
+              {"id": "b", "label": "origin/main（控え）", "next": [{"to": "c", "label": "merge か rebase"}]},
+              {"id": "c", "label": "自分の main"}
+            ],
+            "caption": "pull は2つの操作をまとめたもの"
+          }
+        },
+        {"type": "h", "text": "見るだけなら fetch"},
+        {"type": "code", "lang": "shell", "caption": "何が増えたのかを、取り込む前に見る", "code": "git fetch\ngit log --oneline main..origin/main"},
+        {"type": "p", "text": "`git fetch` は何度実行しても、自分のブランチやファイルは変わりません。「誰かが何かを変えたかな」と様子を見るのに向いています。"},
+        {"type": "h", "text": "取り込むなら pull"},
+        {"type": "code", "lang": "shell", "caption": "最新にしてから作業を始める", "code": "git switch main\ngit pull"},
+        {"type": "p", "text": "手元に自分だけのコミットがなければ、[[fast-forward]] で進むだけなので、何も迷うことはありません。"},
+        {"type": "h", "text": "手元にもコミットがあるとき"},
+        {"type": "p", "text": "GitHub と手元の両方に新しいコミットがある状態を「分岐した（diverged）」と言います。Git 2.33 以降では、取り込み方が決まっていないと、次のように止まります。"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "terminal",
+            "title": "recipe-book",
+            "lines": [
+              {"kind": "prompt", "text": "git pull"},
+              {"kind": "out", "text": "hint: You have divergent branches and need"},
+              {"kind": "out", "text": "hint: to specify how to reconcile them."},
+              {"kind": "ng", "text": "fatal: Need to specify how to reconcile"},
+              {"kind": "ng", "text": "divergent branches."}
+            ],
+            "caption": "どう取り込むかを決めてほしい、という表示"
+          }
+        },
+        {"type": "p", "text": "自分に合うほうを選んで、一度だけ設定します。"},
+        {"type": "code", "lang": "shell", "caption": "マージで取り込む（合流の記録が残る）", "code": "git config --global pull.rebase false"},
+        {"type": "code", "lang": "shell", "caption": "リベースで取り込む（履歴が一直線になる）", "code": "git config --global pull.rebase true"},
+        {"type": "p", "text": "どちらか分からないうちは、コミットを作り直さない `false` が無難です。今回だけ変えたいときは `git pull --rebase` のように付けられます。"},
+        {"type": "note", "kind": "tip", "text": "コミットしていない変更があると、pull が断られることがあります。先にコミットするか、`git stash push` でよけておきましょう。"}
+      ],
+      "entryIds": ["git-fetch", "git-pull", "git-pull-rebase", "git-config-pull-rebase", "git-log-range"],
+      "sources": [{"title": "git fetch（英語）", "url": "https://git-scm.com/docs/git-fetch"}, {"title": "git pull（英語）", "url": "https://git-scm.com/docs/git-pull"}]
+    },
+    {
+      "id": "t07-04",
+      "title": "7.4 push が断られたとき",
+      "points": ["`rejected` は、GitHub に自分の知らないコミットがあるという合図", "`git pull` で取り込んでから、もう一度 push する", "`--force` で押し切らない"],
+      "digest": "push が `rejected` で断られるのは、GitHub 側に手元にないコミットがあるからです。`git pull` で取り込んでから、もう一度 push します。強制的に送ると、他の人の変更を消してしまいます。",
+      "blocks": [
+        {
+          "type": "figure",
+          "figure": {
+            "type": "terminal",
+            "title": "recipe-book",
+            "lines": [
+              {"kind": "prompt", "text": "git push"},
+              {"kind": "ng", "text": " ! [rejected] main -> main (fetch first)"},
+              {"kind": "out", "text": "error: failed to push some refs"},
+              {"kind": "out", "text": "hint: Updates were rejected because the"},
+              {"kind": "out", "text": "hint: remote contains work that you do not"},
+              {"kind": "out", "text": "hint: have locally."}
+            ],
+            "caption": "手元にない変更が GitHub にある（一部を省略）"
+          }
+        },
+        {"type": "p", "text": "自分が作業している間に、他の人が push したり、GitHub の画面でファイルを編集したりすると起こります。そのまま送ると相手の変更が消えてしまうので、Git が止めてくれています。"},
+        {
+          "type": "steps",
+          "title": "対処の手順",
+          "items": ["`git status` で、コミットしていない変更がないか確かめる", "`git pull` で、GitHub の変更を取り込む", "[[コンフリクト]]したら直す（5.2）", "もう一度 `git push` する"]
+        },
+        {"type": "code", "lang": "shell", "caption": "取り込んでから送る", "code": "git pull\ngit push"},
+        {"type": "h", "text": "メッセージの見分け方"},
+        {
+          "type": "table",
+          "header": ["表示", "意味", "対処"],
+          "rows": [
+            ["`fetch first`", "GitHub に知らないコミットがある", "`git pull` してから push"],
+            ["`non-fast-forward`", "手元の履歴が GitHub とつながらない", "`git pull`。自分で `amend` やリベースをした直後なら 9.3 へ"],
+            ["`protected branch`", "直接の push が禁止されている", "ブランチを作り、プルリクエストを出す"]
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "caution",
+          "title": "--force で押し切らない",
+          "text": "検索すると「`git push --force` で解決」という説明が見つかることがあります。これは GitHub の履歴を手元の内容で上書きする操作で、他の人のコミットを消してしまうおそれがあります。理由が分からないまま使わないようにしましょう。"
+        },
+        {
+          "type": "example",
+          "text": "同じリポジトリを自宅と職場の2台で使っています。職場で push したあと、自宅で作業してから push すると断られました。なぜでしょうか。",
+          "answer": "職場から送ったコミットが、自宅の手元にはまだないためです。自分しか使っていなくても起こります。`git pull` で取り込んでから push します。作業を始める前に pull しておけば防げます。"
+        }
+      ],
+      "entryIds": ["git-push", "git-pull", "git-pull-rebase", "git-push-force-lease"],
+      "sources": [{"title": "git push（英語）", "url": "https://git-scm.com/docs/git-push"}, {"title": "git pull（英語）", "url": "https://git-scm.com/docs/git-pull"}]
+    }
+  ]
+}

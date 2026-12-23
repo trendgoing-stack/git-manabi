@@ -1,0 +1,258 @@
+{
+  "id": "t06",
+  "part": "g",
+  "order": 6,
+  "title": "第6章 やり直す・取り消す",
+  "summary": "間違えたときの戻し方を、変更がどこまで進んだかで整理します。Git では、一度コミットしたものはたいてい取り戻せます。安全な方法から順に身に付けましょう。",
+  "minutes": 8,
+  "sections": [
+    {
+      "id": "t06-01",
+      "title": "6.1 取り消し方の選び方",
+      "points": ["まず「変更がどこまで進んだか」を確かめる", "push 済みなら、履歴を消さずに打ち消す `git revert`", "コミットしていない変更は、捨てると取り戻せない"],
+      "digest": "取り消しのコマンドは、変更がどこまで進んだかで選びます。作業ツリーなら `restore`、ステージなら `restore --staged`、コミットなら `amend` か `reset`、push 済みなら `revert` です。",
+      "blocks": [
+        {"type": "p", "text": "Git の取り消しが難しく感じるのは、似た働きのコマンドがいくつもあるからです。「変更は今どこにあるか」で分けると、使うものはほぼ1つに決まります。まず `git status` と `git log --oneline` で確かめましょう。"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "flow",
+            "steps": [
+              {"id": "a", "label": "push した？", "kind": "decision", "next": [{"to": "b", "label": "はい"}, {"to": "c", "label": "いいえ"}]},
+              {"id": "b", "label": "revert", "col": 1, "row": 1, "kind": "terminal", "next": []},
+              {"id": "c", "label": "コミットした？", "kind": "decision", "row": 2, "next": [{"to": "d", "label": "はい"}, {"to": "e", "label": "いいえ"}]},
+              {"id": "d", "label": "amend か reset", "col": 1, "row": 3, "kind": "terminal", "next": []},
+              {"id": "e", "label": "restore", "row": 4, "kind": "terminal", "next": []}
+            ],
+            "caption": "変更の場所で選ぶ"
+          }
+        },
+        {
+          "type": "table",
+          "header": ["状況", "コマンド", "くわしく"],
+          "rows": [
+            ["編集した内容を捨てたい", "`git restore ファイル`", "6.2"],
+            ["`add` を取り消したい", "`git restore --staged ファイル`", "6.2"],
+            ["直前のコミットを直したい", "`git commit --amend`", "6.3"],
+            ["コミットを取り消したい（push 前）", "`git reset`", "6.3"],
+            ["コミットを取り消したい（push 後）", "`git revert`", "6.4"],
+            ["消したものを取り戻したい", "`git reflog`", "6.5"]
+          ]
+        },
+        {"type": "h", "text": "取り戻せるもの、取り戻せないもの"},
+        {
+          "type": "list",
+          "items": ["取り戻せる：一度でもコミットしたもの。ブランチを消したりリセットしたりしても、しばらくは残っています", "取り戻せない：コミットも `add` もしていない編集。`git restore` や `git reset --hard` で消すと、Git には残りません"]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "title": "保険をかけておく",
+          "text": "大きな操作の前に、とりあえずコミットしておくか、`git branch backup` で今の場所に目印を付けておくと安心です。いらなくなったら `git branch -D backup` で消せます。"
+        },
+        {"type": "p", "text": "「困った」タブでは、質問に答えていくと、状況に合ったコマンドにたどり着けます。慌てているときは、そちらも使ってみてください。"}
+      ],
+      "entryIds": ["git-status", "git-restore", "git-commit-amend", "git-reset-soft", "git-revert", "git-reflog"],
+      "sources": [
+        {"title": "git restore（英語）", "url": "https://git-scm.com/docs/git-restore"},
+        {"title": "git reset（英語）", "url": "https://git-scm.com/docs/git-reset"},
+        {"title": "git revert（英語）", "url": "https://git-scm.com/docs/git-revert"}
+      ]
+    },
+    {
+      "id": "t06-02",
+      "title": "6.2 コミット前の変更を取り消す",
+      "points": ["`git restore ファイル` は、編集を捨てる（元に戻せない）", "`git restore --staged ファイル` は、ステージから外すだけ", "新しく作ったファイルの削除は `git clean`。先に `-n` で確認する"],
+      "digest": "コミットする前の変更は `git restore` で取り消します。ステージから外すだけなら安全ですが、編集を捨てる操作は元に戻せません。先に `git diff` で中身を確かめましょう。",
+      "blocks": [
+        {"type": "h", "text": "ステージから外す"},
+        {"type": "p", "text": "`git add` を取り消すだけなら、ファイルの中身は変わりません。安心して使えます。"},
+        {"type": "code", "lang": "shell", "caption": "add を取り消す（編集は残る）", "code": "git restore --staged curry.md"},
+        {"type": "h", "text": "編集を捨てる"},
+        {"type": "p", "text": "ファイルを最後にステージした状態、またはコミットした状態に戻します。捨てる前に `git diff curry.md` で、本当にいらないかを確かめましょう。"},
+        {"type": "code", "lang": "shell", "caption": "編集を捨てて元に戻す", "code": "git restore curry.md", "entryId": "git-restore"},
+        {
+          "type": "note",
+          "kind": "caution",
+          "title": "捨てた編集は戻らない",
+          "text": "`git restore` で捨てた編集は、Git では取り戻せません。少しでも迷うなら、捨てる代わりに `git stash push` でよけておきましょう。エディタの「元に戻す」やローカル履歴で救えることもあります。"
+        },
+        {"type": "h", "text": "新しく作ったファイルを消す"},
+        {"type": "p", "text": "まだ `git add` していないファイルは、Git の管理の外にあるので `git restore` では消えません。まとめて消すには `git clean` を使いますが、これも取り戻せないので、必ず `-n` で「何が消えるか」を先に見ます。"},
+        {"type": "code", "lang": "shell", "caption": "消える予定のファイルを表示するだけ", "code": "git clean -n"},
+        {"type": "code", "lang": "shell", "caption": "実際に消す", "code": "git clean -f", "entryId": "git-clean"},
+        {"type": "h", "text": "過去の状態に戻す"},
+        {"type": "p", "text": "ファイルを前のコミットの内容に戻したいときは `--source` を付けます。今のファイルの内容は置き換わりますが、結果を見てから改めてコミットできます。"},
+        {"type": "code", "lang": "shell", "caption": "curry.md を2つ前の状態にする", "code": "git restore --source HEAD~2 curry.md", "entryId": "git-restore-source"},
+        {
+          "type": "example",
+          "text": "`git add` した後にさらに編集しました。`git restore ファイル名` を実行すると、どの状態に戻るでしょうか。",
+          "answer": "ステージに載せたときの状態に戻ります。最後のコミットの状態まで戻したいときは、`git restore --staged --worktree ファイル名` を使います。"
+        }
+      ],
+      "entryIds": ["git-restore", "git-restore-staged", "git-clean", "git-restore-source", "git-diff"],
+      "sources": [{"title": "git restore（英語）", "url": "https://git-scm.com/docs/git-restore"}, {"title": "git clean（英語）", "url": "https://git-scm.com/docs/git-clean"}]
+    },
+    {
+      "id": "t06-03",
+      "title": "6.3 コミットを直す・取り消す",
+      "points": ["直前のコミットの修正は `git commit --amend`", "コミットを取り消して変更を残すなら `git reset --soft` か `git reset`", "`--hard` は変更も消えるので、最後の手段"],
+      "digest": "push する前のコミットなら、作り直せます。直前の1つを直すのは `--amend`、取り消すのは `reset` です。`reset` は `--soft`・なし・`--hard` で、変更をどこに残すかが変わります。",
+      "blocks": [
+        {"type": "p", "text": "ここで扱うのは、まだ push していないコミットの話です。push したあとは、履歴を書き換えない `git revert`（6.4）を使います。"},
+        {"type": "h", "text": "直前のコミットを直す"},
+        {"type": "code", "lang": "shell", "caption": "メッセージを書き直す", "code": "git commit --amend -m \"カレーのレシピを追加\""},
+        {"type": "code", "lang": "shell", "caption": "入れ忘れたファイルを足す", "code": "git add carrot.md\ngit commit --amend --no-edit"},
+        {"type": "p", "text": "`--no-edit` は、メッセージをそのまま使うという意味です。直前のコミットは新しいものに置き換わります。"},
+        {"type": "h", "text": "コミットを取り消す"},
+        {
+          "type": "branch",
+          "states": [
+            {
+              "caption": "実行前",
+              "state": {"commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}], "branches": {"main": "C"}, "head": "main"}
+            },
+            {
+              "caption": "git reset HEAD~1 のあと",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"], "ghost": true}],
+                "branches": {"main": "B"},
+                "head": "main",
+                "highlight": ["B"]
+              }
+            }
+          ],
+          "note": "`main` の目印が1つ前に戻ります。C に入っていた変更がどこに残るかは、付けるオプションで変わります。"
+        },
+        {
+          "type": "table",
+          "header": ["コマンド", "コミット", "変更の行き先"],
+          "rows": [["`git reset --soft HEAD~1`", "取り消す", "ステージに残る"], ["`git reset HEAD~1`", "取り消す", "作業ツリーに残る"], ["`git reset --hard HEAD~1`", "取り消す", "消える"]]
+        },
+        {
+          "type": "list",
+          "items": ["コミットをやり直したいだけなら `--soft`。すぐに `git commit` できます", "ファイルを選び直して分けたいなら、何も付けない `git reset`（`--mixed` と同じ）", "変更ごとなかったことにしたいときだけ `--hard`"]
+        },
+        {
+          "type": "note",
+          "kind": "caution",
+          "title": "--hard の前に",
+          "text": "`git reset --hard` は、取り消したコミットだけでなく、コミットしていない変更もまとめて消します。実行する前に `git status` で確かめましょう。コミット済みの分は `git reflog`（6.5）で取り戻せますが、未コミットの分は戻りません。"
+        },
+        {"type": "note", "kind": "tip", "text": "いくつかのコミットをまとめたり、順番を変えたりしたいときは `git rebase -i HEAD~3` のような対話式のリベースが使えます。これも push 前のコミットだけにしましょう。"}
+      ],
+      "entryIds": ["git-commit-amend", "git-reset-soft", "git-reset-mixed", "git-reset-hard", "git-rebase-interactive"],
+      "sources": [{"title": "git commit（英語）", "url": "https://git-scm.com/docs/git-commit"}, {"title": "git reset（英語）", "url": "https://git-scm.com/docs/git-reset"}]
+    },
+    {
+      "id": "t06-04",
+      "title": "6.4 共有したコミットを取り消す",
+      "points": ["`git revert` は、反対の変更をする新しいコミットを作る", "履歴を消さないので、他の人に影響しない", "プルリクエストのマージも、画面の「Revert」から取り消せる"],
+      "digest": "すでに push したコミットは、`git revert` で取り消します。元のコミットは残したまま、反対の変更を加えるコミットを足すので、他の人の履歴と食い違いません。",
+      "blocks": [
+        {"type": "p", "text": "push したコミットは、他の人がすでに取得しているかもしれません。`git reset` で消してしまうと、相手の手元には残っているので、履歴が食い違います。そこで、消すのではなく「打ち消す変更」を新しく記録します。"},
+        {"type": "code", "lang": "shell", "caption": "ハッシュを調べて打ち消す", "code": "git log --oneline\ngit revert 6c1d03f"},
+        {
+          "type": "branch",
+          "states": [
+            {
+              "caption": "実行前",
+              "state": {"commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}], "branches": {"main": "C"}, "head": "main"}
+            },
+            {
+              "caption": "C を revert したあと",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}, {"id": "R", "parents": ["C"]}],
+                "branches": {"main": "R"},
+                "head": "main",
+                "highlight": ["R"]
+              }
+            }
+          ],
+          "note": "R は「C と反対の変更」をするコミットです。ファイルの内容は B のときと同じになります。"
+        },
+        {"type": "p", "text": "実行するとメッセージを書くエディタが開きます。`Revert \"…\"` という文が用意されているので、取り消す理由を書き足しておくと親切です。終わったら `git push` で共有します。"},
+        {
+          "type": "table",
+          "header": ["", "`reset`", "`revert`"],
+          "rows": [["元のコミット", "履歴から外れる", "残る"], ["使う場面", "push 前", "push 後"], ["push", "強制が必要になる", "普通に送れる"]]
+        },
+        {"type": "h", "text": "途中のコミットだけを取り消す"},
+        {
+          "type": "p",
+          "text": "`git revert` は、いちばん新しいコミットでなくても使えます。5つ前の変更だけを打ち消す、ということもできます。ただし、あとのコミットが同じ場所を変えていると[[コンフリクト]]します。直して `git add` したあと、`git revert --continue` で続けます。"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "title": "マージを取り消すとき",
+          "text": "GitHub でマージした[[プルリクエスト]]の画面には「Revert」ボタンがあり、打ち消すためのプルリクエストを作れます。手元でマージコミットを打ち消すときは `git revert -m 1 ハッシュ` のように、残す側を番号で指定します。"
+        },
+        {"type": "example", "text": "取り消したあとで「やはり必要だった」となりました。どうすればよいでしょうか。", "answer": "revert のコミットを、もう一度 `git revert` します。「打ち消し」の打ち消しなので、元の変更が戻ってきます。"}
+      ],
+      "entryIds": ["git-revert", "git-revert-merge", "web-merge-pr"],
+      "sources": [{"title": "git revert（英語）", "url": "https://git-scm.com/docs/git-revert"}]
+    },
+    {
+      "id": "t06-05",
+      "title": "6.5 消えたコミットを取り戻す",
+      "points": ["`git reflog` は、HEAD が動いた記録", "リセットやブランチの削除で見失ったコミットも探せる", "記録は手元だけにあり、しばらくすると消える"],
+      "digest": "コミットを消してしまったと思っても、`git reflog` を見れば、少し前にいた場所が残っています。見つけたハッシュに `git branch` で目印を付ければ、取り戻せます。",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "`git reset --hard` をしたら、必要なコミットまで消えてしまった。ブランチを `-D` で消したら、まだ使うものだった。こんなときも、慌てなくて大丈夫です。[[コミット]]は、どこからも指されなくなっても、しばらくはリポジトリの中に残っています。"
+        },
+        {"type": "p", "text": "`git reflog` は、[[HEAD]] が動いた記録を新しい順に表示します。コミット、切り替え、リセットなどの前後が、すべて残っています。"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "terminal",
+            "title": "recipe-book",
+            "lines": [
+              {"kind": "prompt", "text": "git reflog"},
+              {"kind": "out", "text": "e2d5701 HEAD@{0}: reset: moving to HEAD~1"},
+              {"kind": "hl", "text": "bbefb73 HEAD@{1}: commit: スープを追加"},
+              {"kind": "out", "text": "e2d5701 HEAD@{2}: commit: 目次を追加"}
+            ],
+            "caption": "リセットの1つ前に、消えたコミットが見つかった"
+          }
+        },
+        {"type": "h", "text": "取り戻す手順"},
+        {
+          "type": "steps",
+          "items": ["`git reflog` で、戻りたい時点のハッシュを探す", "`git show ハッシュ` で、中身が合っているか確かめる", "`git branch rescue ハッシュ` で、そこにブランチを作る", "中身を確かめてから、必要なブランチに[[マージ]]する"]
+        },
+        {"type": "code", "lang": "shell", "caption": "見つけて、目印を付ける", "code": "git reflog\ngit show bbefb73\ngit branch rescue bbefb73"},
+        {
+          "type": "branch",
+          "states": [
+            {
+              "caption": "リセットで C を見失った",
+              "state": {"commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"], "ghost": true}], "branches": {"main": "B"}, "head": "main"}
+            },
+            {
+              "caption": "rescue ブランチを作った",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}],
+                "branches": {"main": "B", "rescue": "C"},
+                "head": "main",
+                "highlight": ["C"]
+              }
+            }
+          ],
+          "note": "目印が付いたので、C はもう消えません。"
+        },
+        {"type": "p", "text": "すぐに元の場所へ戻したいだけなら `git reset --hard ハッシュ` でも戻せますが、ブランチを作る方法なら今の状態を変えないので、落ち着いて確かめられます。"},
+        {
+          "type": "note",
+          "kind": "pitfall",
+          "text": "reflog に残るのは、このパソコンでの動きだけです。GitHub には送られず、clone し直した新しいフォルダにもありません。また、どこからも指されなくなったコミットの記録は、初期設定ではおよそ30日で整理の対象になります。気付いたら早めに取り戻しましょう。"
+        },
+        {"type": "note", "kind": "pitfall", "text": "一度もコミットしていない編集は、reflog にも残りません。「こまめにコミットする」ことが、いちばんの備えです。"}
+      ],
+      "entryIds": ["git-reflog", "git-reset-hard", "git-branch-from-commit", "git-show"],
+      "sources": [{"title": "git reflog（英語）", "url": "https://git-scm.com/docs/git-reflog"}, {"title": "git reset（英語）", "url": "https://git-scm.com/docs/git-reset"}]
+    }
+  ]
+}

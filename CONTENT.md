@@ -15,12 +15,13 @@ Gitまなび帳の辞書データ（`data/`）を追加・修正するときの�
 
 | ファイル | 内容 |
 |---|---|
-| `data/meta.json` | `schemaVersion`、`dataVersion`、`entryFiles`（読み込むエントリファイルの一覧）、`counts` |
+| `data/meta.json` | `schemaVersion`、`dataVersion`、`entryFiles`（読み込むエントリファイルの一覧）、`parts`・`textFiles`（テキストの部と章ファイルの一覧）、`counts` |
 | `data/entries/git.json` など | ツール別のエントリ（配列） |
 | `data/glossary.json` | 用語集 |
 | `data/scenes.json` | 検索タブのシーン別チートシート |
 | `data/flows.json` | トラブル脱出フローチャート |
 | `data/quiz.json` | 手書きのクイズ問題 |
+| `data/text/<章id>-<内容>.json` | 解説テキスト（1章1ファイル） |
 
 新しいツールを追加するときは、`data/entries/<tool>.json` を作り、`meta.json` の `entryFiles` に1行足します（静的サイトではフォルダの中身を一覧できないため）。
 
@@ -173,9 +174,67 @@ before と after をそれぞれ次の形式で書きます。SVG は手描き�
 { "id": "daily", "title": "毎日の作業", "desc": "説明", "entryIds": ["git-status", "git-add"] }
 ```
 
+## 解説テキスト（data/text/）
+
+「学ぶ」タブの「テキスト」に表示する読み物です。1章を1ファイルにし、`meta.json` の `textFiles` に書きます。部（第1部・第2部）は `meta.json` の `parts` で決めます。章や部を足すときに、コードの変更は要りません。
+
+```json
+{
+  "id": "t04", "part": "g", "order": 4,
+  "title": "第4章 ブランチで作業を分ける",
+  "summary": "この章で学ぶこと（2〜3文）",
+  "minutes": 6,
+  "sections": [
+    {
+      "id": "t04-01",
+      "title": "4.1 ブランチとは",
+      "points": ["要点1", "要点2"],
+      "digest": "要約表示のまとめ（2〜3文）",
+      "blocks": [{ "type": "p", "text": "本文。[[ブランチ]] や `git switch` が使える" }],
+      "entryIds": ["git-switch-create"],
+      "sources": [{ "title": "git branch（英語）", "url": "https://git-scm.com/docs/git-branch" }]
+    }
+  ]
+}
+```
+
+- 節の `id` は `<章id>-<2桁連番>`。読了記録のキーになるので、公開したあとは変えない。
+- `minutes` は読む時間の目安。1分 500 字で計算し、違っていると検証で目安の値が表示される。
+- `entryIds` は節に出てくる項目。節の末尾に一覧で表示され、**「この節のクイズ」の出題範囲**にもなる（その項目の自動問題と、`entryId` が一致する手書き問題）。項目の詳細画面には、逆向きに「テキストで学ぶ」のリンクが出る。
+- 要約表示では、`digest`・`points` と、本文のうち小見出し・注意書き・図・表・コードだけを表示する。`digest` に本文にない事実を足さない。
+- 1節は 500〜900 字を目安に、「何のためか → 図や例 → 使い方 → つまずきやすい点」の順で書く。
+
+### ブロック（`blocks[].type`）
+
+| type | 項目 | 用途 |
+|---|---|---|
+| `h` | `text` | 小見出し（3つ以上あると、節の上部に見出しの一覧が付く） |
+| `p` | `text` | 段落 |
+| `list`／`steps` | `items`、`title?` | 箇条書き／番号付きの手順 |
+| `table` | `header`、`rows`、`title?` | 表。スマホで読めるよう3列まで |
+| `code` | `code`、`caption?`、`lang?`（`shell`／`text`）、`entryId?` | コピーできるコマンドや設定例 |
+| `note` | `kind`（`tip`／`pitfall`／`caution`）、`text`、`title?` | コツ／つまずきやすい点／注意 |
+| `example` | `text`、`answer` | 考えてみよう（答えは折りたたみ） |
+| `branch` | `states`（`{ caption, state }` の配列）、`note?` | ブランチ図。`state` は上の「ブランチ図」の before／after と同じ形式 |
+| `figure` | `figure` | 図（下記） |
+
+- `git reset --hard`・`git clean -f`・`git restore`・`git push --force-with-lease` のような危険なコマンドを `code` に書くときは、対応する「危険」の項目の id を `entryId` に書く。コピーの前に確認のダイアログが出る。書き忘れは検証でエラーになる。
+
+### 図（`figure`）
+
+`figure` のデータから `js/figure.js` が SVG を作ります。どの図にも `caption`（図の下の説明）を付けられます。図の中では `[[用語]]` と `` `code` `` は使えません。スマホの幅に収まるよう、箱の文字は全角12字、ターミナルの1行は半角45字くらいまでにします。
+
+| type | データ | 用途 |
+|---|---|---|
+| `flow` | `steps: [{ id, label, kind?, col?, row?, next?: [{ to, label? }] }]`。`kind` は `decision`（ひし形）／`terminal`（角丸）。`next` を省くと次の要素へつなぐ | 流れ図 |
+| `terminal` | `title?`、`lines: [{ kind, text }]`。`kind` は `prompt`（先頭に `$` が付く）／`out`／`dim`／`hl`／`ok`／`ng` | ターミナルの表示例 |
+| `dir` | `tree: [{ name, note?, hl?, children? }]`。フォルダは名前の末尾を `/` にする | フォルダ構成 |
+| `layers` | `levels: [{ label, note?, hl? }]`、`arrow?: [上, 下]` | 優先順位・階層 |
+| `seq` | `rows: [{ title?, cells: [{ text, kind?, note? }] }]`。`kind` は `hl`／`dim`／`empty` | 並び |
+
 ## 検証
 
 - ブラウザ：ローカルサーバーを立てて `tools/validate.html` を開く（アプリ画面からはリンクしていません）。
 - Node.js（任意）：`node tools/validate-cli.mjs`。
 
-検証ページでは、スキーマ違反、id の重複、`related`／`entryIds`／`next` のリンク切れ、用語集にない `[[用語]]` をチェックします。
+検証ページでは、スキーマ違反、id の重複、`related`／`entryIds`／`next` のリンク切れ、用語集にない `[[用語]]`、テキストのブロックや図の形式をチェックします。

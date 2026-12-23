@@ -2,6 +2,7 @@
 
 import { normalize } from './normalize.js';
 import { buildIndex } from './search.js';
+import { sortChapters, flatSections } from './lesson.js';
 
 /** meta.json が読めなかったときに使うエントリファイル一覧 */
 const FALLBACK_ENTRY_FILES = ['entries/git.json', 'entries/gh.json', 'entries/github-web.json'];
@@ -21,6 +22,8 @@ export const db = {
   quiz: [],
   /** @type {import('./types.js').Scene[]} */
   scenes: [],
+  /** 解説テキストの章（部の順 → 章の順） @type {import('./types.js').TextChapter[]} */
+  texts: [],
   /** 読み込みに失敗したファイル名 @type {string[]} */
   failed: [],
 };
@@ -48,7 +51,18 @@ export async function loadAll() {
 
   const others = ['flows.json', 'glossary.json', 'quiz.json', 'scenes.json'];
   const files = [...entryFiles, ...others];
-  const results = await Promise.allSettled(files.map(fetchJson));
+  const textFiles = db.meta?.textFiles ?? [];
+  const [results, textResults] = await Promise.all([
+    Promise.allSettled(files.map(fetchJson)),
+    Promise.allSettled(textFiles.map(fetchJson)),
+  ]);
+
+  const chapters = [];
+  textResults.forEach((r, i) => {
+    if (r.status === 'fulfilled' && Array.isArray(r.value?.sections)) chapters.push(r.value);
+    else db.failed.push(textFiles[i]);
+  });
+  db.texts = sortChapters(chapters, db.meta?.parts ?? []);
 
   results.forEach((r, i) => {
     const name = files[i];
@@ -83,6 +97,16 @@ export function getEntry(id) {
 /** @param {string} name 用語名または別名 */
 export function findTerm(name) {
   return termMap.get(normalize(name));
+}
+
+/** 節 id → {chapter, section} @param {string} id */
+export function findSection(id) {
+  return flatSections(db.texts).find((x) => x.section.id === id);
+}
+
+/** エントリを扱っている節 @param {string} entryId */
+export function sectionsOfEntry(entryId) {
+  return flatSections(db.texts).filter((x) => x.section.entryIds.includes(entryId));
 }
 
 // ---- 検索索引（スニペットを含む。スニペットはフェーズ2で追加） ----

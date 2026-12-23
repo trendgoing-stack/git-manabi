@@ -6,6 +6,7 @@ import { buildIndex, search } from '../js/search.js';
 import { layout, describe } from '../js/diagram.js';
 import { buildQuiz, eligible, wrongRate } from '../js/quiz.js';
 import { validPath } from '../js/flow.js';
+import { sortChapters, flatSections, progress, summaryBlocks, readingMinutes } from '../js/lesson.js';
 
 /** @returns {{name: string, ok: boolean, detail?: string}[]} */
 export function runTests() {
@@ -105,6 +106,18 @@ export function runTests() {
   const stats = { a: { ok: 1, ng: 3 }, b: { ok: 3, ng: 1 }, c: { ok: 0, ng: 1 }, d: { ok: 5, ng: 0 } };
   eq('クイズ：苦手は不正解率の高い順', buildQuiz({ entries: ents, quizItems: [], stats, mode: 'weak', rng }).map((q) => q.statId), ['c', 'a', 'b']);
   eq('クイズ：不正解率', [wrongRate({ ok: 1, ng: 1 }), wrongRate(undefined)], [0.5, -1]);
+
+  const sectionScope = { entryIds: ['a', 'w', 'zz'] };
+  eq('クイズ：節の項目だけを出題（4件未満でもよい）', buildQuiz({ entries: ents, quizItems: [], stats: {}, scope: sectionScope, rng }).map((q) => q.statId).sort(), ['a', 'w']);
+  eq('クイズ：節の項目に結び付いた手書き問題も出す', eligible(ents, [{ ...manual[0], entryId: 'a' }, manual[1]], sectionScope).total, 3);
+
+  // ---- 解説テキスト ----
+  const ch = (id, part, order, n) => ({ id, part, order, sections: Array.from({ length: n }, (_, i) => ({ id: `${id}-0${i + 1}`, blocks: [{ type: 'p', text: 'あ'.repeat(300) }] })) });
+  const chapters = sortChapters([ch('t03', 'y', 3, 1), ch('t02', 'x', 2, 1), ch('t01', 'x', 1, 2)], [{ id: 'y', title: '', order: 2 }, { id: 'x', title: '', order: 1 }]);
+  eq('テキスト：部の順 → 章の順', flatSections(chapters).map((x) => x.section.id), ['t01-01', 't01-02', 't02-01', 't03-01']);
+  eq('テキスト：読了数（なくなった節は数えない）', progress(chapters, { 't01-01': 1, 't03-01': 1, old: 1 }), { done: 2, total: 4 });
+  eq('テキスト：要約は本文を除き、空になった小見出しも除く', summaryBlocks([{ type: 'h', text: '1' }, { type: 'p' }, { type: 'h', text: '2' }, { type: 'code' }, { type: 'h', text: '3' }]).map((b) => b.text ?? b.type), ['2', 'code']);
+  eq('テキスト：読む時間は 500 字で1分（切り上げ）', readingMinutes(ch('t01', 'x', 1, 2)), 2);
 
   // ---- フローチャートの経路 ----
   const flow = { id: 'f', title: 't', start: 'q1', nodes: [{ id: 'q1', question: '?', choices: [{ label: 'a', next: 'q2' }, { label: 'b', next: 'r1' }] }, { id: 'q2', question: '?', choices: [{ label: 'c', next: 'r1' }] }, { id: 'r1', entryIds: [], note: '' }] };

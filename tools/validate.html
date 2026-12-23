@@ -60,7 +60,8 @@
         get('flows.json'), get('glossary.json'), get('quiz.json'), get('scenes.json'),
       ]);
       const entryFiles = files.map((name, i) => ({ name, entries: entryData[i] ?? [] }));
-      const { issues, stats } = validateAll({ meta, entryFiles, flows, glossary, quiz, scenes, loadErrors });
+      const texts = await Promise.all((meta?.textFiles ?? []).map(async (name) => ({ name, chapter: await get(name) })));
+      const { issues, stats } = validateAll({ meta, entryFiles, flows, glossary, quiz, scenes, texts, loadErrors });
 
       document.getElementById('status').textContent = `データバージョン：${meta?.dataVersion ?? '不明'}`;
       document.getElementById('stats').replaceChildren(...Object.entries(stats).map(([k, v]) => {

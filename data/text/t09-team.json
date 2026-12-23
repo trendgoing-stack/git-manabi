@@ -1,0 +1,195 @@
+{
+  "id": "t09",
+  "part": "t",
+  "order": 9,
+  "title": "第9章 チーム開発で困らないために",
+  "summary": "複数人で進めるときに起こりやすい問題と、その防ぎ方を学びます。最新に追い付く方法、フォーク、履歴を書き換えたあとの push、秘密の情報の扱いを取り上げます。",
+  "minutes": 7,
+  "sections": [
+    {
+      "id": "t09-01",
+      "title": "9.1 作業ブランチを最新に保つ",
+      "points": ["`main` が進んだら、作業ブランチにもこまめに取り込む", "共有しているブランチならマージ、自分だけならリベースでもよい", "`git fetch` のあと `origin/main` を使えば、`main` に移らなくてよい"],
+      "digest": "作業が長引くほど、`main` との差が開いてコンフリクトが大きくなります。`git fetch` して `origin/main` を取り込む、をこまめに行いましょう。",
+      "blocks": [
+        {"type": "p", "text": "ブランチを作ったときは最新でも、数日たてば `main` には他の人の変更が入っています。差が開くほど、合流するときの[[コンフリクト]]は大きくなります。1日の始めなど、決まったタイミングで取り込んでおくと楽です。"},
+        {"type": "h", "text": "マージで取り込む"},
+        {"type": "code", "lang": "shell", "caption": "最新の main を、作業ブランチに取り込む", "code": "git switch add-soup\ngit fetch\ngit merge origin/main"},
+        {"type": "p", "text": "いったん手元の `main` に移って pull する必要はありません。[[リモート追跡ブランチ]]の `origin/main` から直接取り込めます。"},
+        {"type": "h", "text": "リベースで載せ直す"},
+        {"type": "code", "lang": "shell", "caption": "自分のコミットを、最新の main の先に載せ直す", "code": "git switch add-soup\ngit fetch\ngit rebase origin/main"},
+        {
+          "type": "table",
+          "header": ["", "マージ", "リベース"],
+          "rows": [["安全さ", "コミットを作り直さない", "コミットを作り直す"], ["push 済みのとき", "普通に push できる", "強制が必要（9.3）"], ["同じブランチを他の人も使う", "使える", "使わない"]]
+        },
+        {"type": "p", "text": "迷ったらマージを選びましょう。合流の記録が増えても、最後に[[スカッシュマージ]]するチームなら `main` の履歴には残りません。"},
+        {"type": "note", "kind": "tip", "text": "プルリクエストの画面に「Update branch」ボタンが出ているときは、それを押しても `main` を取り込めます。押したあとは、手元でも `git pull` しておきましょう。"},
+        {
+          "type": "example",
+          "text": "`git merge origin/main` を実行したら「Already up to date.」と出ました。でも、GitHub には新しいコミットがあります。なぜでしょうか。",
+          "answer": "`git fetch` をしていないためです。`origin/main` は最後に通信したときの控えなので、先に fetch して更新する必要があります。"
+        }
+      ],
+      "entryIds": ["git-fetch", "git-merge", "git-rebase", "git-pull"],
+      "sources": [
+        {"title": "git fetch（英語）", "url": "https://git-scm.com/docs/git-fetch"},
+        {"title": "git merge（英語）", "url": "https://git-scm.com/docs/git-merge"},
+        {"title": "git rebase（英語）", "url": "https://git-scm.com/docs/git-rebase"}
+      ]
+    },
+    {
+      "id": "t09-02",
+      "title": "9.2 フォークで参加する",
+      "points": ["書き込み権限のないリポジトリには、フォーク（自分用のコピー）から提案する", "フォーク元は `upstream` という名前で登録する", "フォーク元の変更は、自分で取り込む必要がある"],
+      "digest": "権限のないリポジトリに変更を提案するときは、自分のアカウントにフォークを作り、そこに push してプルリクエストを出します。フォーク元の更新は自動では入らないので、`upstream` として登録して取り込みます。",
+      "blocks": [
+        {"type": "p", "text": "公開されている他の人のリポジトリは、見たり clone したりはできますが、push はできません。そこで、自分のアカウントに丸ごとコピーを作ります。これが[[フォーク]]です。"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "flow",
+            "steps": [
+              {"id": "a", "label": "元のリポジトリ"},
+              {"id": "b", "label": "自分のフォーク"},
+              {"id": "c", "label": "手元"},
+              {"id": "d", "label": "フォークに push"},
+              {"id": "e", "label": "元へプルリクエスト"}
+            ],
+            "caption": "フォークを使った提案"
+          }
+        },
+        {
+          "type": "steps",
+          "items": [
+            "元のリポジトリの画面で「Fork」を押す",
+            "自分のフォークを `git clone` する",
+            "フォーク元を `upstream` という名前で登録する",
+            "ブランチを作って作業し、自分のフォークに push する",
+            "GitHub の画面から、元のリポジトリに向けてプルリクエストを作る"
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "shell",
+          "caption": "自分のフォークを clone し、フォーク元を登録する",
+          "code": "git clone https://github.com/hanako/recipe-book.git\ncd recipe-book\ngit remote add upstream https://github.com/taro/recipe-book.git"
+        },
+        {"type": "table", "header": ["名前", "指すもの", "できること"], "rows": [["`origin`", "自分のフォーク", "push と pull"], ["`upstream`", "フォーク元", "fetch（push はできない）"]]},
+        {"type": "h", "text": "フォーク元に追い付く"},
+        {
+          "type": "code",
+          "lang": "shell",
+          "caption": "フォーク元の変更を取り込み、自分のフォークにも反映する",
+          "code": "git switch main\ngit fetch upstream\ngit merge upstream/main\ngit push"
+        },
+        {"type": "p", "text": "GitHub の画面の「Sync fork」ボタンでも同じことができます。その場合は、そのあと手元で `git pull` します。"},
+        {"type": "note", "kind": "tip", "text": "他の人のリポジトリに初めて参加するときは、先に README や `CONTRIBUTING.md` を読みましょう。提案の前に [[Issue]] で相談する、といった決まりが書かれていることがあります。"},
+        {"type": "note", "kind": "pitfall", "text": "[[上流ブランチ]]（upstream branch）と、フォーク元に付ける名前の `upstream` は、同じ言葉ですが別のものです。前者はブランチの結び付き、後者はリモートの名前です。"}
+      ],
+      "entryIds": ["git-remote-add-upstream", "git-sync-fork", "git-clone", "web-create-pr"],
+      "sources": [
+        {"title": "フォークを同期する", "url": "https://docs.github.com/ja/pull-requests/collaborating-with-pull-requests/working-with-forks/syncing-a-fork"},
+        {"title": "git remote（英語）", "url": "https://git-scm.com/docs/git-remote"}
+      ]
+    },
+    {
+      "id": "t09-03",
+      "title": "9.3 書き換えた履歴を push する",
+      "points": ["`amend` やリベースをした push 済みのブランチは、普通の push では送れない", "使うなら `--force` ではなく `--force-with-lease`", "`main` や共有ブランチでは行わない"],
+      "digest": "push したあとに `--amend` やリベースをすると、GitHub の履歴と食い違い、普通の push は断られます。自分だけのブランチなら `git push --force-with-lease` で上書きできます。",
+      "blocks": [
+        {"type": "p", "text": "push 済みのコミットを `git commit --amend` で直したり、ブランチを[[リベース]]したりすると、コミットは別物に作り直されます。GitHub には古いほうが残っているので、つながらない履歴として push が断られます。"},
+        {
+          "type": "branch",
+          "states": [
+            {
+              "caption": "push したとき",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}],
+                "branches": {"main": "A", "add-soup": "C"},
+                "head": "add-soup"
+              }
+            },
+            {
+              "caption": "C を amend したあとの手元",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C2", "parents": ["B"], "label": "C'"}, {"id": "C", "parents": ["B"]}],
+                "branches": {"main": "A", "add-soup": "C2", "origin/add-soup": "C"},
+                "head": "add-soup",
+                "highlight": ["C2"]
+              }
+            }
+          ],
+          "note": "手元は C'、GitHub は C を指しています。C' は C の続きではないので、普通の push では進められません。"
+        },
+        {"type": "code", "lang": "shell", "caption": "自分のブランチを上書きする", "code": "git push --force-with-lease", "entryId": "git-push-force-lease"},
+        {"type": "h", "text": "--force との違い"},
+        {
+          "type": "p",
+          "text": "`--force` は、GitHub がどんな状態でも問答無用で上書きします。`--force-with-lease` は、GitHub のブランチが「自分が最後に確認したときのまま」の場合だけ上書きします。知らない間に他の人が push していれば止まるので、消してしまう事故を防げます。"
+        },
+        {
+          "type": "note",
+          "kind": "caution",
+          "title": "使ってよいのは自分だけのブランチ",
+          "text": "`main` や、他の人も使っているブランチでは[[強制プッシュ]]をしないでください。他の人の手元と食い違い、コミットが失われることがあります。共有したものを取り消すときは `git revert` を使います。"
+        },
+        {
+          "type": "note",
+          "kind": "pitfall",
+          "text": "`--force-with-lease` を実行する直前に `git fetch` をすると、控えが新しくなり、他の人の push に気付かないまま上書きできてしまいます。断られたら、まず `git log origin/ブランチ名` で何が増えたのかを確かめましょう。"
+        },
+        {"type": "note", "kind": "tip", "text": "レビューが始まったあとは、履歴を書き換えるより、修正のコミットを足すほうが親切です。見る人が「前回から何が変わったか」を追いやすくなります。最後にまとめたければ[[スカッシュマージ]]に任せましょう。"}
+      ],
+      "entryIds": ["git-push-force-lease", "git-commit-amend", "git-rebase", "git-reflog"],
+      "sources": [{"title": "git push（英語）", "url": "https://git-scm.com/docs/git-push"}]
+    },
+    {
+      "id": "t09-04",
+      "title": "9.4 入れてはいけないものを入れたとき",
+      "points": ["パスワードやキーを push したら、まず無効にして作り直す", "あとから消すコミットをしても、履歴には残る", "push 前なら、コミットを作り直せばよい"],
+      "digest": "パスワードや API キーを push してしまったら、消すことより先に、そのキーを無効にします。ファイルを消すコミットを足しても、過去のコミットから読めるためです。",
+      "blocks": [
+        {"type": "p", "text": "うっかり秘密の情報をコミットしてしまうのは、よくある事故です。対処は、push したかどうかで変わります。"},
+        {"type": "h", "text": "まだ push していないとき"},
+        {"type": "p", "text": "直前のコミットに入れてしまったなら、`.gitignore` に `.env` の行を足してから、管理から外してコミットを作り直します。"},
+        {"type": "code", "lang": "shell", "caption": "直前のコミットから .env を外す", "code": "git rm --cached .env\ngit add .gitignore\ngit commit --amend --no-edit"},
+        {"type": "p", "text": "もっと前のコミットに入っているときは、対話式のリベース（`git rebase -i`）などで、そのコミットから直す必要があります。"},
+        {"type": "h", "text": "push してしまったとき"},
+        {
+          "type": "steps",
+          "items": ["そのキーやパスワードを、発行元のサービスで無効にする", "新しいものを発行し、Git に入らない場所に置く", "`.gitignore` に追加し、`git rm --cached` で管理から外す", "必要なら、履歴から完全に取り除く作業をする"]
+        },
+        {
+          "type": "note",
+          "kind": "caution",
+          "title": "最初にやるのは、無効にすること",
+          "text": "公開リポジトリに push されたキーは、数分もしないうちに自動の仕組みで見つけられ、悪用されることがあります。「すぐ消したから大丈夫」とは考えず、必ず無効にしてください。"
+        },
+        {
+          "type": "p",
+          "text": "ファイルを消してコミットしても、過去のコミットを開けば中身は読めます。履歴から取り除くには `git filter-repo` などの専用の道具を使い、リポジトリ全体の履歴を書き換えます。共同作業者にも影響するので、GitHub Docs の手順を確認し、相談してから行いましょう。"
+        },
+        {"type": "h", "text": "大きすぎるファイル"},
+        {
+          "type": "p",
+          "text": "GitHub は、100MB を超えるファイルを含む push を受け付けません。次のコミットで消しても、途中のコミットに残っていれば断られます。動画や大きなデータは、はじめから `.gitignore` に入れるか、Git LFS という仕組みを使います。"
+        },
+        {"type": "h", "text": "防ぐための習慣"},
+        {
+          "type": "list",
+          "items": ["リポジトリを作ったら、最初に `.gitignore` を用意する", "`git add .` のあとに `git status`、コミットの前に `git diff --staged` を見る", "秘密の情報は、環境変数やサービスの設定画面で管理する"]
+        }
+      ],
+      "entryIds": ["git-rm-cached", "git-commit-amend", "git-rebase-interactive", "git-check-ignore"],
+      "sources": [
+        {
+          "title": "リポジトリからの機微なデータの削除",
+          "url": "https://docs.github.com/ja/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository"
+        },
+        {"title": "git rm（英語）", "url": "https://git-scm.com/docs/git-rm"}
+      ]
+    }
+  ]
+}

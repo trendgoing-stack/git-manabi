@@ -1,0 +1,222 @@
+{
+  "id": "t02",
+  "part": "g",
+  "order": 2,
+  "title": "第2章 変更を記録する",
+  "summary": "リポジトリを作り、変更をコミットするまでの基本のサイクルを身に付けます。差分の読み方、分かりやすいコミットの作り方、Git に管理させないファイルの決め方も学びます。",
+  "minutes": 8,
+  "sections": [
+    {
+      "id": "t02-01",
+      "title": "2.1 リポジトリを作る・コピーする",
+      "points": ["新しく始めるときは `git init`、すでにあるものを使うときは `git clone`", "`.git` フォルダが履歴の本体なので、消したり編集したりしない"],
+      "digest": "リポジトリの始め方は2つです。手元のフォルダを Git で管理し始めるなら `git init`、GitHub などにあるものを手元に持ってくるなら `git clone` を使います。",
+      "blocks": [
+        {"type": "h", "text": "新しく始める"},
+        {"type": "p", "text": "管理したいフォルダに移動して `git init` を実行します。この章では、レシピ集のフォルダ `recipe-book` を例にします。"},
+        {"type": "code", "lang": "shell", "caption": "新しいフォルダを作って管理を始める", "code": "mkdir recipe-book\ncd recipe-book\ngit init -b main"},
+        {"type": "p", "text": "すでにファイルが入っているフォルダでも、そのフォルダで `git init` すれば管理を始められます。ファイルの中身が変わることはありません。"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "dir",
+            "tree": [
+              {
+                "name": "recipe-book/",
+                "children": [{"name": ".git/", "note": "履歴の本体（触らない）", "hl": true}, {"name": "README.md", "note": "自分のファイル"}, {"name": "curry.md", "note": "自分のファイル"}]
+              }
+            ],
+            "caption": "git init をすると .git フォルダができる"
+          }
+        },
+        {"type": "note", "kind": "caution", "text": "`.git` フォルダを消すと、それまでの履歴がすべてなくなります。ふだんは隠しフォルダとして見えないようになっているので、そのままにしておきましょう。"},
+        {"type": "h", "text": "GitHub にあるものを手元に持ってくる"},
+        {"type": "p", "text": "リポジトリのページの「Code」ボタンから URL をコピーして、`git clone` に渡します。最新のファイルだけでなく、これまでの履歴も丸ごと手に入ります。"},
+        {"type": "code", "lang": "shell", "caption": "フォルダが作られ、その中に入る", "code": "git clone https://github.com/hanako/recipe-book.git\ncd recipe-book"},
+        {"type": "p", "text": "clone したリポジトリには、コピー元の場所が [[origin]] という名前で登録されています。そのため、自分で設定しなくても `git pull` や `git push` が使えます。"},
+        {
+          "type": "note",
+          "kind": "pitfall",
+          "text": "`git init` は、管理したいフォルダの中で実行します。ホームフォルダやデスクトップで実行してしまうと、関係のないファイルまで管理の対象になります。間違えたときは、そのフォルダにできた `.git` を消せば元に戻ります（まだ何もコミットしていない場合）。"
+        }
+      ],
+      "entryIds": ["git-init", "git-clone"],
+      "sources": [{"title": "git init（英語）", "url": "https://git-scm.com/docs/git-init"}, {"title": "git clone（英語）", "url": "https://git-scm.com/docs/git-clone"}]
+    },
+    {
+      "id": "t02-02",
+      "title": "2.2 add と commit の基本サイクル",
+      "points": ["「編集 → `status` → `add` → `commit`」をくり返す", "迷ったら `git status`。次にできることも教えてくれる", "`git add .` は便利だが、対象を確かめてから使う"],
+      "digest": "毎日の作業は、編集して、`git status` で状態を確かめ、`git add` で選び、`git commit` で記録する、のくり返しです。`git status` は何度実行しても何も変わらないので、迷ったらいつでも使いましょう。",
+      "blocks": [
+        {
+          "type": "figure",
+          "figure": {
+            "type": "flow",
+            "steps": [{"id": "a", "label": "ファイルを編集"}, {"id": "b", "label": "git status で確認"}, {"id": "c", "label": "git add で選ぶ"}, {"id": "d", "label": "git commit で記録"}],
+            "caption": "基本のサイクル"
+          }
+        },
+        {"type": "h", "text": "状態を確かめる"},
+        {"type": "p", "text": "`git status` は、変更が今どこにあるかを教えてくれるコマンドです。新しく作ったファイルは「Untracked files」（まだ管理していないファイル）に出ます。"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "terminal",
+            "title": "recipe-book",
+            "lines": [
+              {"kind": "prompt", "text": "git status"},
+              {"kind": "out", "text": "On branch main"},
+              {"kind": "hl", "text": "Untracked files:"},
+              {"kind": "dim", "text": "  (use \"git add <file>...\" to include"},
+              {"kind": "dim", "text": "   in what will be committed)"},
+              {"kind": "ng", "text": "  README.md"}
+            ],
+            "caption": "次に使えるコマンドも、かっこの中に出る（一部を省略）"
+          }
+        },
+        {"type": "h", "text": "ステージに載せて、記録する"},
+        {"type": "code", "lang": "shell", "caption": "選んで、説明を付けて記録する", "code": "git add README.md\ngit commit -m \"README を追加\""},
+        {"type": "p", "text": "`-m` の後ろに書くのがコミットメッセージです。`-m` を付けずに `git commit` を実行すると、エディタが開いてメッセージを書けます。"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "terminal",
+            "title": "recipe-book",
+            "lines": [
+              {"kind": "prompt", "text": "git commit -m \"README を追加\""},
+              {"kind": "out", "text": "[main 20a814f] README を追加"},
+              {"kind": "out", "text": " 1 file changed, 1 insertion(+)"}
+            ],
+            "caption": "20a814f は、このコミットの番号（ハッシュ）の先頭"
+          }
+        },
+        {"type": "h", "text": "短く確認する"},
+        {"type": "p", "text": "変更が多いときは `git status -s` が見やすくなります。左の列がステージ、右の列が作業ツリーの状態です。"},
+        {
+          "type": "table",
+          "header": ["表示", "意味"],
+          "rows": [["`??`", "まだ管理していない新しいファイル"], ["`A` （左）", "新しいファイルをステージに載せた"], ["`M` （左）", "変更をステージに載せた"], ["`M` （右）", "変更したが、まだステージに載せていない"]]
+        },
+        {
+          "type": "note",
+          "kind": "pitfall",
+          "text": "`git add .` は、今いるフォルダより下の変更をまとめてステージに載せます。パスワードを書いたファイルなど、入れてはいけないものが混ざることがあるので、`add` の後にもう一度 `git status` で確かめましょう。"
+        },
+        {
+          "type": "example",
+          "text": "`curry.md` だけをコミットするつもりが、`git add .` で `memo.txt` もステージに載せてしまいました。どうすればよいでしょうか。",
+          "answer": "`git restore --staged memo.txt` を実行すると、ファイルの中身は変えずに、ステージからだけ外せます。そのあと `git commit` すれば、`curry.md` だけが記録されます。"
+        }
+      ],
+      "entryIds": ["git-status", "git-add", "git-commit", "git-restore-staged"],
+      "sources": [
+        {"title": "git status（英語）", "url": "https://git-scm.com/docs/git-status"},
+        {"title": "git add（英語）", "url": "https://git-scm.com/docs/git-add"},
+        {"title": "git commit（英語）", "url": "https://git-scm.com/docs/git-commit"}
+      ]
+    },
+    {
+      "id": "t02-03",
+      "title": "2.3 差分を確かめる",
+      "points": ["`git diff` は、まだステージに載せていない変更を表示する", "コミット前の最終確認には `git diff --staged`", "`-` が消えた行、`+` が増えた行"],
+      "digest": "コミットする前に、何が変わったのかを差分で確かめます。ステージ前の変更は `git diff`、ステージに載せた変更は `git diff --staged` で見られます。",
+      "blocks": [
+        {"type": "p", "text": "「何を変えたか」を行の単位で表したものを差分（diff）と呼びます。コミットの前に一度目を通すだけで、消し忘れたメモや意図しない変更に気付けます。"},
+        {
+          "type": "table",
+          "header": ["見たいもの", "コマンド"],
+          "rows": [["まだステージに載せていない変更", "`git diff`"], ["次のコミットに入る変更", "`git diff --staged`"], ["2つのコミットやブランチの違い", "`git diff main feature`"]]
+        },
+        {"type": "h", "text": "差分の読み方"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "terminal",
+            "title": "recipe-book",
+            "lines": [
+              {"kind": "prompt", "text": "git diff"},
+              {"kind": "dim", "text": "--- a/curry.md"},
+              {"kind": "dim", "text": "+++ b/curry.md"},
+              {"kind": "dim", "text": "@@ -1,3 +1,3 @@"},
+              {"kind": "out", "text": " # カレー"},
+              {"kind": "ng", "text": "-玉ねぎ 1個"},
+              {"kind": "ok", "text": "+玉ねぎ 2個"},
+              {"kind": "out", "text": " にんじん 1本"}
+            ],
+            "caption": "玉ねぎの行が置き換わった（一部を省略）"
+          }
+        },
+        {"type": "list", "items": ["`-` で始まる行：前の内容（なくなった行）", "`+` で始まる行：新しい内容（増えた行）", "記号のない行：変わっていない前後の行", "`@@ -1,3 +1,3 @@`：ファイルのどのあたりかを示す目印"]},
+        {"type": "p", "text": "1つの行を書き換えると、「前の行が消えて、新しい行が増えた」という形で表示されます。"},
+        {"type": "note", "kind": "tip", "title": "表示が終わらないとき", "text": "差分が画面に収まらないと、続きを読むための表示（ページャー）に切り替わります。スペースキーで進み、`q` キーで終わります。`git log` でも同じです。"},
+        {
+          "type": "note",
+          "kind": "pitfall",
+          "text": "`git add` した後に `git diff` を実行すると、何も表示されません。変更が消えたのではなく、ステージに移ったためです。`git diff --staged` で見られます。また、新しく作ってまだ `add` していないファイルも `git diff` には出ません。"
+        }
+      ],
+      "entryIds": ["git-diff", "git-diff-staged", "git-diff-commits"],
+      "sources": [{"title": "git diff（英語）", "url": "https://git-scm.com/docs/git-diff"}]
+    },
+    {
+      "id": "t02-04",
+      "title": "2.4 分かりやすいコミットの作り方",
+      "points": ["1つのコミットには、1つの目的の変更だけを入れる", "メッセージの1行目は、何をしたかを短く", "理由が必要なら、1行空けて本文に書く"],
+      "digest": "コミットは未来の自分や仲間が読む記録です。1つの目的ごとに分け、1行目に「何をしたか」、必要なら本文に「なぜか」を書きます。",
+      "blocks": [
+        {"type": "p", "text": "コミットは、あとで読み返すためのものです。「更新」「修正」ばかりが並んでいると、履歴があっても役に立ちません。"},
+        {"type": "table", "header": ["分かりにくい", "分かりやすい"], "rows": [["修正", "カレーの玉ねぎの量を2個に修正"], ["いろいろ更新", "レシピの目次を追加"], ["aaa", "スマホで表が見切れる問題を修正"]]},
+        {"type": "h", "text": "1つのコミットに、1つの目的"},
+        {"type": "p", "text": "目安は「このコミットは〇〇した」と1文で言えるかどうかです。「〇〇して、ついでに△△もした」となるなら、2つに分けたほうが扱いやすくなります。目的ごとに分かれていれば、あとで片方だけを取り消したり、別の[[ブランチ]]に取り込んだりできます。"},
+        {"type": "h", "text": "理由も残す"},
+        {"type": "p", "text": "何を変えたかは差分を見れば分かりますが、なぜ変えたかは書かないと残りません。理由が大事な変更では、1行目のあとに空の行を入れて、本文を書きます。`-m` を2回書くと、2つ目が本文になります。"},
+        {"type": "code", "lang": "shell", "caption": "1行目と本文を分けて書く", "code": "git commit -m \"カレーの煮込み時間を30分に変更\" -m \"20分ではにんじんが固いという声があったため\""},
+        {"type": "note", "kind": "tip", "text": "チームによっては「先頭に `fix:` や `feat:` を付ける」「英語で書く」などの決まりがあります。参加しているリポジトリの `git log` を見て、これまでの書き方に合わせましょう。"},
+        {"type": "note", "kind": "pitfall", "text": "`git commit -am \"メッセージ\"` は、管理済みのファイルの変更をまとめてステージに載せてコミットします。便利ですが、新しく作ったファイルは入りません。"},
+        {
+          "type": "example",
+          "text": "レシピを1つ追加し、同時に README の誤字も直しました。どうコミットするとよいでしょうか。",
+          "answer": "`git add` でファイルを分けて選び、2回コミットします。先に `git add README.md` と `git commit -m \"README の誤字を修正\"`、次に `git add curry.md` と `git commit -m \"カレーのレシピを追加\"` のようにします。"
+        }
+      ],
+      "entryIds": ["git-commit", "git-add", "git-commit-amend", "git-log"],
+      "sources": [{"title": "git commit（英語）", "url": "https://git-scm.com/docs/git-commit"}]
+    },
+    {
+      "id": "t02-05",
+      "title": "2.5 管理しないファイルを決める",
+      "points": ["Git に入れたくないファイルは `.gitignore` に書く", "パスワードや自動で作られるファイルは入れない", "すでにコミットしたファイルには効かない"],
+      "digest": "記録する必要のないファイルや、入れてはいけないファイルは `.gitignore` に書いておきます。すでに管理しているファイルは、`git rm --cached` で管理から外す必要があります。",
+      "blocks": [
+        {"type": "p", "text": "フォルダの中のすべてを Git に入れる必要はありません。むしろ、入れないほうがよいものがあります。"},
+        {"type": "list", "items": ["秘密の情報：パスワードや API キーを書いた `.env` など", "自動で作られるもの：`node_modules/`、ビルドの結果、ログ", "パソコン固有のもの：`.DS_Store`、`Thumbs.db`、エディタの個人設定"]},
+        {"type": "p", "text": "こうしたファイルの名前を [[.gitignore]] という名前のファイルに書き、リポジトリの一番上のフォルダに置きます。書いたファイルは `git status` に出なくなり、`git add .` でも入りません。"},
+        {
+          "type": "code",
+          "lang": "text",
+          "caption": ".gitignore の例",
+          "code": "# 秘密の情報\n.env\n\n# 自動で作られるもの\nnode_modules/\ndist/\n*.log\n\n# パソコン固有のもの\n.DS_Store\nThumbs.db"
+        },
+        {"type": "list", "items": ["`#` で始まる行は説明（コメント）です", "末尾に `/` を付けると、フォルダだけが対象になります", "`*` は「何でもよい文字」を表します。`*.log` は `.log` で終わるすべてのファイルです"]},
+        {"type": "p", "text": ".gitignore 自体は、ほかの人とも共有するためにコミットします。"},
+        {"type": "h", "text": "効かないときは"},
+        {"type": "p", "text": "すでにコミットしたファイルは、あとから .gitignore に書いても管理され続けます。手元のファイルは残したまま、管理からだけ外すには次のようにします。"},
+        {"type": "code", "lang": "shell", "caption": "ファイルは手元に残る", "code": "git rm --cached .env\ngit commit -m \".env を管理から外す\""},
+        {"type": "p", "text": "書いたのに効かない、なぜか無視される、というときは `git check-ignore -v ファイル名` で、どの行が効いているかを調べられます。"},
+        {
+          "type": "note",
+          "kind": "caution",
+          "title": "秘密の情報を入れてしまったら",
+          "text": "管理から外しても、過去のコミットには中身が残っています。パスワードや API キーを一度でも push してしまったら、まずそのキーを無効にして作り直しましょう（9.4 でくわしく扱います）。"
+        }
+      ],
+      "entryIds": ["git-rm-cached", "git-check-ignore", "git-add"],
+      "sources": [
+        {"title": "gitignore（英語）", "url": "https://git-scm.com/docs/gitignore"},
+        {"title": "git rm（英語）", "url": "https://git-scm.com/docs/git-rm"},
+        {"title": "git check-ignore（英語）", "url": "https://git-scm.com/docs/git-check-ignore"}
+      ]
+    }
+  ]
+}

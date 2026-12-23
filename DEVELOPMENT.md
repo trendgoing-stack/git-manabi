@@ -30,7 +30,9 @@ js/builder.js     コマンドの完成形の組み立て
 js/clipboard.js   コピー処理
 js/markup.js      本文の記法（[[用語]]、`code`）
 js/diagram.js     ブランチ図のレンダラー
+js/figure.js      テキストの図のレンダラー（流れ図、ターミナル、フォルダ構成など）
 js/flow.js        フローチャートの経路の検証
+js/lesson.js      テキストの章・節の並び、読了数、要約表示の絞り込み
 js/quiz.js        クイズの出題ロジック
 js/snippets.js    自作スニペットをエントリ形式に変換
 js/pwa.js         Service Worker の登録と更新通知
@@ -54,7 +56,7 @@ http://localhost:8765/ を開きます。localhost でも Service Worker が動�
 | パス | 内容 |
 |---|---|
 | `tools/validate.html` | 辞書データの検証ページ（ブラウザで開く） |
-| `tools/tests.html` | 検索・正規化・コマンド組み立て・図・クイズの簡易テスト |
+| `tools/tests.html` | 検索・正規化・コマンド組み立て・図・クイズ・テキストの簡易テスト |
 | `node tools/validate-cli.mjs` | 検証を Node.js で実行 |
 | `node tools/tests-cli.mjs` | 簡易テストを Node.js で実行 |
 | `node tools/check-sw.mjs` | `sw.js` のキャッシュ一覧に漏れや余分がないか確認 |

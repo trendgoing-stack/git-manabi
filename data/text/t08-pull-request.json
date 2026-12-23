@@ -1,0 +1,227 @@
+{
+  "id": "t08",
+  "part": "t",
+  "order": 8,
+  "title": "第8章 GitHub とプルリクエスト",
+  "summary": "変更を提案し、見てもらい、取り込む。GitHub での共同作業の中心になる、プルリクエストの流れを学びます。1人で使う場合にも、変更を見直す場として役立ちます。",
+  "minutes": 7,
+  "sections": [
+    {
+      "id": "t08-01",
+      "title": "8.1 GitHub での作業の流れ",
+      "points": ["`main` に直接 push せず、ブランチとプルリクエストを使う", "1つの作業は「ブランチ → push → プルリクエスト → レビュー → マージ」", "小さく区切るほど、早く安全に進む"],
+      "digest": "GitHub では、作業ごとにブランチを作り、プルリクエストで変更を見てもらってから `main` に取り込むのが基本の流れです。この流れは GitHub flow と呼ばれています。",
+      "blocks": [
+        {"type": "p", "text": "`main` に直接 push すると、確認されていない変更がすぐに本体に入ってしまいます。そこで、作業はブランチで行い、「この変更を取り込んでください」と提案する場を挟みます。それが[[プルリクエスト]]（PR）です。"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "flow",
+            "steps": [
+              {"id": "a", "label": "main を最新にする"},
+              {"id": "b", "label": "ブランチを作る"},
+              {"id": "c", "label": "コミットして push"},
+              {"id": "d", "label": "プルリクエストを作る"},
+              {"id": "e", "label": "レビュー", "kind": "decision", "next": [{"to": "f", "label": "承認"}, {"to": "c", "label": "修正"}]},
+              {"id": "f", "label": "main にマージ"},
+              {"id": "g", "label": "ブランチを消す"}
+            ],
+            "caption": "1つの作業の流れ"
+          }
+        },
+        {
+          "type": "code",
+          "lang": "shell",
+          "caption": "プルリクエストを作る前まで",
+          "code": "git switch main\ngit pull\ngit switch -c add-soup\n# 編集する\ngit add soup.md\ngit commit -m \"スープのレシピを追加\"\ngit push -u origin add-soup"
+        },
+        {"type": "p", "text": "ここから先は、GitHub の画面か `gh` コマンドで進めます。"},
+        {"type": "h", "text": "1人でも使う意味"},
+        {"type": "list", "items": ["push する前には気付かなかった間違いを、差分の画面で見直せる", "自動テスト（[[CI]]）を通してから取り込める", "「なぜこの変更をしたのか」が、あとから読める形で残る"]},
+        {"type": "note", "kind": "tip", "text": "プルリクエストは小さいほど見てもらいやすく、[[コンフリクト]]も起きにくくなります。「1つの目的で1つ」を目安に、大きな作業は分けて出しましょう。"}
+      ],
+      "entryIds": ["git-switch-create", "git-push-upstream", "web-create-pr", "web-merge-pr", "gh-pr-create"],
+      "sources": [{"title": "GitHub フロー", "url": "https://docs.github.com/ja/get-started/using-github/github-flow"}]
+    },
+    {
+      "id": "t08-02",
+      "title": "8.2 プルリクエストを作る",
+      "points": ["取り込み先（base）と、自分のブランチ（compare）を確かめる", "説明には「何を・なぜ・どう確かめたか」を書く", "作ったあとも、同じブランチに push すれば追加される"],
+      "digest": "ブランチを push すると、GitHub の画面からプルリクエストを作れます。説明には、何を・なぜ変えたか、どう確かめたかを書きます。修正は、同じブランチに push すれば自動で反映されます。",
+      "blocks": [
+        {
+          "type": "steps",
+          "title": "GitHub の画面で作る",
+          "items": [
+            "作業ブランチを push する",
+            "リポジトリの画面に出る「Compare & pull request」を押す。出ないときは「Pull requests」タブの「New pull request」から作る",
+            "「base」が取り込み先（ふつうは `main`）、「compare」が自分のブランチになっているか確かめる",
+            "タイトルと説明を書く",
+            "「Create pull request」を押す"
+          ]
+        },
+        {"type": "p", "text": "ターミナルから作ることもできます。"},
+        {"type": "code", "lang": "shell", "caption": "gh で作る", "code": "gh pr create --title \"スープのレシピを追加\" --body \"季節の野菜を使ったレシピを追加しました\""},
+        {"type": "h", "text": "説明に書くこと"},
+        {
+          "type": "code",
+          "lang": "text",
+          "caption": "説明の例",
+          "code": "## 何を変えたか\nスープのレシピ（soup.md）を追加し、目次に載せました。\n\n## なぜ\n汁物のレシピがほしいという要望があったため（#12）\n\n## 確かめたこと\n- 目次のリンクから開けること\n- 分量と手順に抜けがないこと"
+        },
+        {"type": "p", "text": "差分を見れば「どう変えたか」は分かります。見る人が知りたいのは、理由と、どこを気にして見ればよいかです。"},
+        {"type": "h", "text": "あとから直すとき"},
+        {"type": "p", "text": "プルリクエストを作り直す必要はありません。同じブランチでコミットして push すると、そのまま追加されます。"},
+        {"type": "note", "kind": "tip", "text": "まだ途中だけれど早めに見てほしいときは、「Create draft pull request」で下書きとして作れます。準備ができたら「Ready for review」を押します。"},
+        {"type": "note", "kind": "pitfall", "text": "関係のないコミットまで並んでいるときは、別の作業ブランチから枝分かれさせてしまった可能性があります。次からは、最新の `main` に移ってからブランチを作りましょう。"}
+      ],
+      "entryIds": ["web-create-pr", "gh-pr-create", "gh-pr-view", "gh-pr-list"],
+      "sources": [
+        {
+          "title": "プルリクエストの作成",
+          "url": "https://docs.github.com/ja/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request"
+        },
+        {"title": "gh pr create（英語）", "url": "https://cli.github.com/manual/gh_pr_create"}
+      ]
+    },
+    {
+      "id": "t08-03",
+      "title": "8.3 レビューする・される",
+      "points": ["レビューは、取り込む前に変更を見直す場", "「Files changed」で差分を読み、行ごとにコメントできる", "手元で動かして確かめるなら `gh pr checkout`"],
+      "digest": "レビューでは、差分を読んで気付いたことをコメントし、最後に承認か修正の依頼を送ります。受ける側は、同じブランチに修正を push して応えます。",
+      "blocks": [
+        {"type": "p", "text": "レビューの目的は、間違いを見つけることだけではありません。知識を共有し、あとから読む人が困らないようにする場でもあります。"},
+        {"type": "h", "text": "レビューするとき"},
+        {
+          "type": "steps",
+          "items": ["まず説明を読み、何のための変更かをつかむ", "「Files changed」タブで差分を読む", "気になる行にコメントを付け、「Start a review」でまとめる", "最後に「Comment」「Approve」「Request changes」のどれかを選んで送る"]
+        },
+        {
+          "type": "table",
+          "header": ["選ぶもの", "意味"],
+          "rows": [["Comment", "意見や質問だけを伝える"], ["Approve", "取り込んでよいと承認する"], ["Request changes", "直してから取り込んでほしいと伝える"]]
+        },
+        {"type": "p", "text": "読むだけでは分からないときは、手元に持ってきて動かします。番号を指定するだけで、ブランチの取得と切り替えが済みます。"},
+        {"type": "code", "lang": "shell", "caption": "12番のプルリクエストを手元で試す", "code": "gh pr checkout 12"},
+        {"type": "code", "lang": "shell", "caption": "確認が終わったら戻る", "code": "git switch main"},
+        {"type": "h", "text": "コメントを受け取ったら"},
+        {
+          "type": "list",
+          "items": ["直す：同じブランチでコミットして push します。どのコミットで直したかを返信すると親切です", "質問に答える：直さない場合も、理由を書いて返します", "話が終わったやり取りは「Resolve conversation」で閉じられます"]
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "コメントは、人ではなく変更に向けて書きましょう。「なぜこうしたのですか」より「〇〇の場合に動かなくなりそうです。△△ではどうでしょう」のほうが、次の行動につながります。必ず直してほしいことと、好みの提案は分けて伝えます。"
+        }
+      ],
+      "entryIds": ["web-review-pr", "gh-pr-checkout", "gh-pr-view", "gh-pr-checks"],
+      "sources": [
+        {
+          "title": "プルリクエストで提案された変更をレビューする",
+          "url": "https://docs.github.com/ja/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/reviewing-proposed-changes-in-a-pull-request"
+        },
+        {"title": "gh pr checkout（英語）", "url": "https://cli.github.com/manual/gh_pr_checkout"}
+      ]
+    },
+    {
+      "id": "t08-04",
+      "title": "8.4 マージの3つの方法",
+      "points": ["Create a merge commit：コミットも合流の記録も残す", "Squash and merge：1つのコミットにまとめる", "Rebase and merge：コミットを残し、一直線に並べる"],
+      "digest": "プルリクエストのマージ方法は3つあり、`main` の履歴の残り方が変わります。どれを使うかはリポジトリの決まりに合わせます。マージ後は、手元の `main` を更新してブランチを消します。",
+      "blocks": [
+        {"type": "p", "text": "承認され、[[CI]] のチェックも通ったら、プルリクエストの画面からマージします。ボタン横の矢印で、方法を選べます。"},
+        {
+          "type": "table",
+          "header": ["方法", "main に入るもの", "向いている場面"],
+          "rows": [
+            ["Create a merge commit", "元のコミット全部と、マージコミット", "作業の経過を残したい"],
+            ["Squash and merge", "まとめた1つのコミット", "細かいコミットが多い"],
+            ["Rebase and merge", "載せ直したコミット", "一直線の履歴を保ちたい"]
+          ]
+        },
+        {
+          "type": "branch",
+          "states": [
+            {
+              "caption": "マージ前",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}, {"id": "D", "parents": ["C"]}],
+                "branches": {"main": "A", "add-soup": "D"},
+                "head": "main"
+              }
+            },
+            {
+              "caption": "Create a merge commit",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}, {"id": "D", "parents": ["C"]}, {"id": "M", "parents": ["A", "D"]}],
+                "branches": {"main": "M", "add-soup": "D"},
+                "head": "main",
+                "highlight": ["M"]
+              }
+            },
+            {
+              "caption": "Squash and merge",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "S", "parents": ["A"]}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}, {"id": "D", "parents": ["C"]}],
+                "branches": {"main": "S", "add-soup": "D"},
+                "head": "main",
+                "highlight": ["S"]
+              }
+            }
+          ],
+          "note": "[[スカッシュマージ]]では、B・C・D の変更が S という1つの新しいコミットになります。元の3つは `main` には入りません。"
+        },
+        {"type": "p", "text": "使える方法は、リポジトリの設定で制限されていることがあります。チームに決まりがあれば、それに従いましょう。"},
+        {"type": "h", "text": "マージしたあとの片付け"},
+        {"type": "steps", "items": ["GitHub の画面で「Delete branch」を押す", "手元で `main` に移り、`git pull` で最新にする", "手元の作業ブランチを消す"]},
+        {"type": "code", "lang": "shell", "caption": "手元の片付け", "code": "git switch main\ngit pull\ngit branch -d add-soup\ngit fetch --prune"},
+        {
+          "type": "note",
+          "kind": "pitfall",
+          "text": "スカッシュマージしたブランチで、そのまま次の作業を続けないようにしましょう。`main` に入ったのは別のコミットなので、次のプルリクエストに古いコミットがまた並び、コンフリクトの原因になります。新しい作業は、最新の `main` から新しいブランチで始めます。"
+        },
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "「This branch has conflicts」と出てマージできないときは、手元の作業ブランチで `git fetch` と `git merge origin/main` を行い、コンフリクトを直してから push します。"
+        }
+      ],
+      "entryIds": ["web-merge-pr", "gh-pr-merge", "gh-pr-checks", "git-branch-delete", "git-merge-squash"],
+      "sources": [
+        {
+          "title": "プルリクエストのマージ",
+          "url": "https://docs.github.com/ja/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/merging-a-pull-request"
+        },
+        {"title": "gh pr merge（英語）", "url": "https://cli.github.com/manual/gh_pr_merge"}
+      ]
+    },
+    {
+      "id": "t08-05",
+      "title": "8.5 Issue でやることを管理する",
+      "points": ["Issue は、やること・不具合・質問を1件ずつ書いておく場所", "説明に `Closes #番号` と書くと、マージしたときに自動で閉じる", "起きていること・再現手順・期待する動きを書くと伝わりやすい"],
+      "digest": "Issue は、課題や要望を1件ずつ記録する場所です。プルリクエストの説明に `Closes #12` のように書くと、`main` に取り込まれたときに対応する Issue が自動で閉じます。",
+      "blocks": [
+        {"type": "p", "text": "[[Issue]] は、リポジトリに付いている課題の一覧です。不具合の報告、やりたいこと、相談などを1件ずつ書き、番号で管理します。自分用のやることリストとしても使えます。"},
+        {"type": "code", "lang": "shell", "caption": "gh で作る", "code": "gh issue create --title \"スマホで表が見切れる\" --body \"分量の表の右端が切れて読めない\""},
+        {"type": "code", "lang": "shell", "caption": "一覧を見る", "code": "gh issue list"},
+        {"type": "h", "text": "伝わる不具合の報告"},
+        {"type": "list", "items": ["起きていること：何がどう見えるか。エラーが出ていれば、その文章も", "再現する手順：どの画面で、何をすると起きるか", "期待する動き：本当はどうなってほしいか", "環境：機種、ブラウザ、バージョンなど"]},
+        {"type": "h", "text": "プルリクエストとつなげる"},
+        {"type": "p", "text": "プルリクエストの説明に、決まった言葉と番号を書いておくと、`main` に取り込まれたときに Issue が自動で閉じます。直し忘れや閉じ忘れを防げます。"},
+        {"type": "code", "lang": "text", "caption": "プルリクエストの説明に書く", "code": "Closes #12"},
+        {"type": "p", "text": "`Closes` のほかに `Fixes` や `Resolves` も使えます。番号だけ（`#12`）を書いた場合は、リンクが付くだけで閉じません。"},
+        {"type": "note", "kind": "pitfall", "text": "自動で閉じるのは、デフォルトブランチ（ふつうは `main`）に取り込まれたときです。別のブランチにマージしただけでは閉じません。"},
+        {"type": "note", "kind": "caution", "text": "公開リポジトリの Issue は誰でも読めます。パスワードや個人の情報、まだ直っていない安全上の問題のくわしい内容は書かないようにしましょう。"}
+      ],
+      "entryIds": ["gh-issue-create", "gh-issue-list", "web-create-pr"],
+      "sources": [
+        {
+          "title": "プルリクエストを Issue にリンクする",
+          "url": "https://docs.github.com/ja/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue"
+        },
+        {"title": "gh issue create（英語）", "url": "https://cli.github.com/manual/gh_issue_create"}
+      ]
+    }
+  ]
+}

@@ -34,6 +34,15 @@
   --dg-commit-fill: #ffffff;
   --dg-highlight: #f59e0b;
 
+  /* ターミナルの図（ライト・ダーク共通） */
+  --term-bg: #1e2230;
+  --term-text: #e4e7ef;
+  --term-muted: #949bb0;
+  --term-prompt: #9db0f2;
+  --term-hl: #343b55;
+  --term-ok: #7fd6a0;
+  --term-ng: #f39a90;
+
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   --radius: 12px;
   --tap: 44px;

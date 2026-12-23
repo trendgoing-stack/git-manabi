@@ -1,0 +1,189 @@
+{
+  "id": "t03",
+  "part": "g",
+  "order": 3,
+  "title": "第3章 履歴を読む",
+  "summary": "積み重ねたコミットを読む方法を学びます。履歴の一覧、コミットの指し方、変更の理由の調べ方が分かると、第6章の「やり直し」も落ち着いて進められます。",
+  "minutes": 5,
+  "sections": [
+    {
+      "id": "t03-01",
+      "title": "3.1 履歴を一覧する",
+      "points": ["`git log --oneline` で、1コミット1行の一覧になる", "ブランチの分かれ方は `--graph --all` で見る", "1つのコミットの中身は `git show`"],
+      "digest": "履歴は `git log` で見られます。`--oneline` を付けると一覧しやすくなり、`--graph --all` を足すと枝分かれも分かります。気になるコミットは `git show` で中身を確かめます。",
+      "blocks": [
+        {"type": "p", "text": "`git log` は、新しいコミットから順に、番号・作者・日時・メッセージを表示します。全体の流れを見たいときは、1行にまとめる `--oneline` が便利です。"},
+        {"type": "code", "lang": "shell", "caption": "1コミットを1行で", "code": "git log --oneline"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "terminal",
+            "title": "recipe-book",
+            "lines": [
+              {"kind": "prompt", "text": "git log --oneline"},
+              {"kind": "hl", "text": "dfa95d0 カレーのレシピを追加"},
+              {"kind": "out", "text": "167192d .gitignore を追加"},
+              {"kind": "out", "text": "20a814f README を追加"}
+            ],
+            "caption": "上が新しい。左の英数字がコミットの番号"
+          }
+        },
+        {"type": "p", "text": "左の英数字は[[ハッシュ]]と呼ばれる、コミットごとの番号です。本当は40文字ありますが、ふだんは先頭の7文字ほどで十分に区別できます。"},
+        {"type": "h", "text": "枝分かれを図で見る"},
+        {"type": "code", "lang": "shell", "caption": "すべてのブランチを線で表示する", "code": "git log --oneline --graph --all"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "terminal",
+            "title": "recipe-book",
+            "lines": [
+              {"kind": "prompt", "text": "git log --oneline --graph --all"},
+              {"kind": "out", "text": "*   dba6330 Merge branch 'soup'"},
+              {"kind": "out", "text": "|\\  "},
+              {"kind": "out", "text": "| * c144fc3 スープを追加"},
+              {"kind": "out", "text": "* | 6c1d03f カレーの分量を修正"},
+              {"kind": "out", "text": "|/  "},
+              {"kind": "out", "text": "* dfa95d0 カレーを追加"}
+            ],
+            "caption": "縦の線がブランチ、* がコミット"
+          }
+        },
+        {"type": "h", "text": "絞り込む"},
+        {
+          "type": "table",
+          "header": ["見たいもの", "コマンド"],
+          "rows": [
+            ["直近の5件", "`git log --oneline -n 5`"],
+            ["1つのコミットの中身", "`git show <ハッシュ>`"],
+            ["メッセージに「カレー」を含む", "`git log --grep=カレー`"],
+            ["main にまだないコミット", "`git log --oneline main..feature`"]
+          ]
+        },
+        {"type": "note", "kind": "tip", "text": "長い `--oneline --graph --all` は、短い名前（エイリアス）を付けておくと毎日使えます。10.4 で紹介します。"}
+      ],
+      "entryIds": ["git-log", "git-log-graph", "git-show", "git-log-grep", "git-log-range"],
+      "sources": [{"title": "git log（英語）", "url": "https://git-scm.com/docs/git-log"}, {"title": "git show（英語）", "url": "https://git-scm.com/docs/git-show"}]
+    },
+    {
+      "id": "t03-02",
+      "title": "3.2 コミットの指し方",
+      "points": ["`HEAD` は「今いる場所」", "`HEAD~1` は1つ前、`HEAD~3` は3つ前", "ブランチ名やタグ名でもコミットを指せる"],
+      "digest": "Git のコマンドには「どのコミットか」を渡すものがたくさんあります。ハッシュのほか、今いる場所を表す `HEAD`、そこから数える `HEAD~1`、ブランチ名などが使えます。",
+      "blocks": [
+        {"type": "p", "text": "`git show` や `git reset` のように、「どのコミットに対して行うか」を指定するコマンドは多くあります。毎回ハッシュを調べなくても、次の書き方が使えます。"},
+        {
+          "type": "table",
+          "header": ["書き方", "意味"],
+          "rows": [
+            ["`dfa95d0`", "そのハッシュのコミット"],
+            ["`HEAD`", "今いるコミット"],
+            ["`HEAD~1`", "1つ前のコミット（`HEAD~` とも書ける）"],
+            ["`HEAD~3`", "3つ前のコミット"],
+            ["`main`", "`main` ブランチの先端"],
+            ["`v1.0.0`", "その[[タグ]]が付いたコミット"]
+          ]
+        },
+        {
+          "type": "branch",
+          "states": [
+            {
+              "caption": "main にいるとき",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}, {"id": "D", "parents": ["C"]}],
+                "branches": {"main": "D"},
+                "head": "main",
+                "highlight": ["D"]
+              }
+            }
+          ],
+          "note": "HEAD は D です。`HEAD~1` は C、`HEAD~2` は B、`HEAD~3` は A を指します。"
+        },
+        {"type": "p", "text": "[[HEAD]] は「今、自分がどこにいるか」を表す目印です。ふだんはブランチを指していて、コミットするとブランチと一緒に前へ進みます。"},
+        {"type": "h", "text": "使ってみる"},
+        {"type": "code", "lang": "shell", "caption": "見るだけのコマンドで練習する", "code": "git show HEAD\ngit show HEAD~2\ngit diff HEAD~3 HEAD"},
+        {"type": "p", "text": "`git show` や `git diff` は見るだけなので、何度実行しても何も変わりません。「3つ前」が本当に思っているコミットなのか、`git reset` のような書き換えるコマンドの前に、見るコマンドで確かめる習慣を付けましょう。"},
+        {
+          "type": "note",
+          "kind": "pitfall",
+          "text": "[[マージ]]で合流したあとは、`HEAD~1` が「時間の順で1つ前」とは限りません。`~` は、マージされた側ではなく、もともといたブランチの側をたどります。迷ったら `git log --oneline --graph` で確かめて、ハッシュで指定すると確実です。"
+        },
+        {"type": "example", "text": "直近の2つのコミットで変わった内容をまとめて見たいとき、どう書けばよいでしょうか。", "answer": "`git diff HEAD~2 HEAD` です。2つ前の状態と今の状態を比べるので、2回分の変更がまとめて表示されます。"}
+      ],
+      "entryIds": ["git-show", "git-diff-commits", "git-log"],
+      "sources": [{"title": "gitrevisions（英語）", "url": "https://git-scm.com/docs/gitrevisions"}, {"title": "git show（英語）", "url": "https://git-scm.com/docs/git-show"}]
+    },
+    {
+      "id": "t03-03",
+      "title": "3.3 いつ・誰が・なぜを調べる",
+      "points": ["ファイルの履歴は `git log -p -- ファイル名`", "行ごとの最後の変更は `git blame`", "ある文字列が増減したコミットは `git log -S`"],
+      "digest": "「この行はなぜこうなっているのか」は、履歴をたどれば分かります。ファイルなら `git log -p`、行なら `git blame`、文字列なら `git log -S` を使い、見つけたコミットのメッセージを読みます。",
+      "blocks": [
+        {"type": "p", "text": "コードや文章を読んでいて「なぜこうなっているのだろう」と思ったら、履歴に聞いてみましょう。調べたいものによって、使うコマンドが変わります。"},
+        {
+          "type": "table",
+          "header": ["手がかり", "コマンド"],
+          "rows": [["ファイル", "`git log --follow -p -- curry.md`"], ["行", "`git blame curry.md`"], ["文字列", "`git log -S \"玉ねぎ\"`"], ["メッセージ", "`git log --grep=修正`"]]
+        },
+        {"type": "h", "text": "行から調べる"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "terminal",
+            "title": "recipe-book",
+            "lines": [
+              {"kind": "prompt", "text": "git blame curry.md"},
+              {"kind": "out", "text": "167192d1 (Hanako 2026-04-02 1) # カレー"},
+              {"kind": "hl", "text": "6c1d03f2 (Taro   2026-05-10 2) 玉ねぎ 2個"},
+              {"kind": "out", "text": "167192d1 (Hanako 2026-04-02 3) にんじん"}
+            ],
+            "caption": "各行を最後に変えたコミット（日時を短くした例）"
+          }
+        },
+        {"type": "p", "text": "2行目は `6c1d03f2` で変わったと分かるので、`git show 6c1d03f2` でメッセージと差分を読みます。ここで効いてくるのが、2.4 で学んだ「理由の分かるコミットメッセージ」です。"},
+        {"type": "h", "text": "消えた文字列を探す"},
+        {"type": "p", "text": "今のファイルにはもうない文字列でも、`git log -S` なら、その文字列が増えたり減ったりしたコミットを見つけられます。「前はここに設定があったはずなのに」というときに役立ちます。"},
+        {"type": "code", "lang": "shell", "caption": "「にんにく」が増減したコミットを探す", "code": "git log --oneline -S \"にんにく\""},
+        {"type": "note", "kind": "tip", "text": "GitHub の画面でも調べられます。ファイルを開いて「History」を押すと履歴、「Blame」を押すと行ごとの変更が見られます。"},
+        {"type": "note", "kind": "pitfall", "text": "blame は「責める」という意味の英単語ですが、犯人探しの道具ではありません。その行を最後に触った人が、内容を決めた人とは限らないこともあります。字下げを直しただけ、ということもよくあります。"}
+      ],
+      "entryIds": ["git-log-file", "git-blame", "git-log-pickaxe", "git-log-grep", "git-show"],
+      "sources": [{"title": "git blame（英語）", "url": "https://git-scm.com/docs/git-blame"}, {"title": "git log（英語）", "url": "https://git-scm.com/docs/git-log"}]
+    },
+    {
+      "id": "t03-04",
+      "title": "3.4 過去の状態を見に行く",
+      "points": ["`git switch --detach` で、フォルダ全体を過去の状態にできる", "見終わったら `git switch main` で戻る", "1つのファイルだけなら `git show コミット:ファイル`"],
+      "digest": "過去のある時点のファイル一式を見たいときは `git switch --detach` を使います。一時的に見に行くだけなので、`git switch main` で元に戻れます。",
+      "blocks": [
+        {"type": "p", "text": "「3つ前のコミットでは動いていたはず」というときは、実際にその状態に戻して確かめられます。"},
+        {"type": "code", "lang": "shell", "caption": "3つ前の状態を見に行く", "code": "git switch --detach HEAD~3"},
+        {"type": "code", "lang": "shell", "caption": "元の場所に戻る", "code": "git switch main"},
+        {
+          "type": "branch",
+          "states": [
+            {
+              "caption": "main にいる",
+              "state": {"commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}], "branches": {"main": "C"}, "head": "main"}
+            },
+            {
+              "caption": "A を見に行ったところ",
+              "state": {"commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}], "branches": {"main": "C"}, "head": "A", "highlight": ["A"]}
+            }
+          ],
+          "note": "動くのは HEAD だけです。`main` は C を指したままなので、履歴は何も変わりません。"
+        },
+        {"type": "p", "text": "このように、HEAD がブランチではなくコミットを直接指している状態を [[detached HEAD]] と呼びます。名前は怖そうですが、見て戻るだけなら何の問題もありません。"},
+        {
+          "type": "note",
+          "kind": "pitfall",
+          "text": "detached HEAD のままコミットすると、そのコミットを指すブランチがないので、別のブランチに移ったときに見失いやすくなります。変更を残したくなったら、その場で `git switch -c 新しいブランチ名` を実行して、ブランチを作っておきましょう。"
+        },
+        {"type": "h", "text": "1つのファイルだけ見たいとき"},
+        {"type": "code", "lang": "shell", "caption": "3つ前の curry.md の中身を表示する", "code": "git show HEAD~3:curry.md"},
+        {"type": "p", "text": "フォルダ全体を切り替えなくても、コロン（`:`）でつなげて書けば、その時点のファイルの中身を表示できます。"}
+      ],
+      "entryIds": ["git-switch-detach", "git-switch", "git-show", "git-branch-from-commit"],
+      "sources": [{"title": "git switch（英語）", "url": "https://git-scm.com/docs/git-switch"}, {"title": "git show（英語）", "url": "https://git-scm.com/docs/git-show"}]
+    }
+  ]
+}
