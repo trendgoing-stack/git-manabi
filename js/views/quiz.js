@@ -3,7 +3,8 @@
 import { h } from '../ui/dom.js';
 import { screen } from '../ui/chrome.js';
 import { rich } from '../ui/rich.js';
-import { db } from '../data.js';
+import { db, findSection } from '../data.js';
+import { sectionHref } from './text.js';
 import { buildQuiz, eligible, MIN_ITEMS, QUIZ_SIZE } from '../quiz.js';
 import { getQuizStats, recordQuiz } from '../storage.js';
 import { TOOLS, CATEGORIES } from '../config.js';
@@ -11,9 +12,12 @@ import { TOOLS, CATEGORIES } from '../config.js';
 /** 出題範囲の選択は画面を離れても覚えておく（入力値ではないので保存はしない） */
 const scope = { tool: '', category: '', mode: 'normal' };
 
-export function renderQuiz() {
-  const view = screen({ title: 'クイズ', tab: 'learn', showBack: true, backTo: '/learn' });
-  setup(view);
+/** @param {import('../router.js').RouteCtx} ctx  ?section=<節id> なら、その節の項目だけを出題する */
+export function renderQuiz(ctx) {
+  const found = findSection(ctx.query.get('section'));
+  const view = screen({ title: found ? '節のクイズ' : 'クイズ', tab: 'learn', showBack: true, backTo: found ? sectionHref(found).slice(1) : '/learn' });
+  if (found) play(view, found);
+  else setup(view);
 }
 
 function select(label, options, value, onChange) {
@@ -103,8 +107,10 @@ function setup(view) {
   refresh();
 }
 
-function play(view) {
-  const questions = buildQuiz({ entries: db.entries, quizItems: db.quiz, stats: getQuizStats(), scope, mode: scope.mode });
+/** @param {{chapter: any, section: any}} [found]  テキストの節から来たとき */
+function play(view, found) {
+  const range = found ? { scope: { entryIds: found.section.entryIds } } : { scope, mode: scope.mode };
+  const questions = buildQuiz({ entries: db.entries, quizItems: db.quiz, stats: getQuizStats(), ...range });
   if (!questions.length) return setup(view);
   const results = [];
   let i = 0;
@@ -122,7 +128,7 @@ function play(view) {
         onclick: () => {
           i++;
           if (i < questions.length) show();
-          else finish(view, questions, results);
+          else finish(view, questions, results, found);
         },
       },
       i + 1 < questions.length ? '次へ' : '結果を見る'
@@ -176,7 +182,7 @@ function play(view) {
   show();
 }
 
-function finish(view, questions, results) {
+function finish(view, questions, results, found) {
   const score = results.filter((r) => r.ok).length;
   const wrong = results.filter((r) => !r.ok);
   view.replaceChildren(
@@ -210,8 +216,9 @@ function finish(view, questions, results) {
       h(
         'div',
         { class: 'action-col' },
-        h('button', { type: 'button', class: 'btn btn-primary', onclick: () => play(view) }, 'もう一度'),
-        h(
+        h('button', { type: 'button', class: 'btn btn-primary', onclick: () => play(view, found) }, 'もう一度'),
+        found ? h('a', { class: 'btn', href: sectionHref(found) }, 'テキストに戻る') : null,
+        found ? null : h(
           'button',
           {
             type: 'button',
@@ -223,7 +230,7 @@ function finish(view, questions, results) {
           },
           '苦手を復習する'
         ),
-        h('button', { type: 'button', class: 'btn', onclick: () => setup(view) }, '出題範囲を変える')
+        found ? null : h('button', { type: 'button', class: 'btn', onclick: () => setup(view) }, '出題範囲を変える')
       )
     )
   );

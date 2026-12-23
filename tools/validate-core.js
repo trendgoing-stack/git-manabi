@@ -3,6 +3,8 @@
 import { CATEGORIES, TOOLS } from '../js/config.js';
 import { extractTerms } from '../js/markup.js';
 import { extractPlaceholderKeys } from '../js/builder.js';
+import { blockTexts, readingMinutes } from '../js/lesson.js';
+import { FIGURE_TYPES } from '../js/figure.js';
 
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const KEY_RE = /^[a-z0-9_-]+$/;
@@ -12,6 +14,10 @@ const DANGERS = ['safe', 'caution', 'danger'];
 /** [[用語]] を探すフィールド */
 const RICH_FIELDS = ['summary', 'details', 'dangerNote', 'undo', 'alternatives', 'prereq', 'shellNote'];
 const MAX_FLOW_DEPTH = 5;
+const BLOCK_TYPES = ['h', 'p', 'list', 'steps', 'figure', 'branch', 'table', 'code', 'note', 'example'];
+const NOTE_KINDS = ['tip', 'pitfall', 'caution'];
+/** コピー前に確認を挟むべきコマンド（コードに書くときは「危険」の項目の entryId が必要） */
+const DANGER_CMD_RE = /git reset .*--hard|git clean .*-[a-z]*f|git push .*--force|git restore (?!.*(--staged|--ours|--theirs|--source))/;
 
 /**
  * @typedef {{level: 'error'|'warn', file: string, id: string, msg: string}} Issue
@@ -22,6 +28,7 @@ const MAX_FLOW_DEPTH = 5;
  * @property {any[]} glossary
  * @property {any[]} quiz
  * @property {any[]} scenes
+ * @property {{name: string, chapter: any}[]} texts  解説テキストの章
  * @property {string[]} loadErrors  読み込めなかったファイル
  */
 
@@ -224,6 +231,48 @@ export function validateAll(input) {
     for (const id of s?.entryIds || []) if (!ids.has(id)) add('error', 'scenes.json', where, `entryIds のリンク切れ：${id}`);
   });
 
+  // ---- 解説テキスト ----
+  const partIds = (input.meta?.parts || []).map((p) => p.id);
+  const dangerIds = new Set(all.filter(({ e }) => e.danger === 'danger').map(({ e }) => e.id));
+  const textIds = new Set();
+  const texts = (input.texts || []).filter((t) => t.chapter);
+  for (const { name, chapter: c } of texts) {
+    const cerr = (msg) => add('error', name, c.id, msg);
+    if (!isStr(c.id) || !ID_RE.test(c.id)) cerr('id は英小文字・数字・ハイフンで書いてください');
+    if (textIds.has(c.id)) cerr('章の id が重複しています');
+    textIds.add(c.id);
+    if (!partIds.includes(c.part)) cerr(`part が meta.json の parts にありません：${c.part}`);
+    if (!Number.isInteger(c.order)) cerr('order は整数にしてください');
+    for (const k of ['title', 'summary']) if (!isStr(c[k])) cerr(`${k} がありません`);
+    if (!Array.isArray(c.sections) || !c.sections.length) {
+      cerr('sections がありません');
+      continue;
+    }
+    for (const s of c.sections) {
+      const err = (msg) => add('error', name, s?.id, msg);
+      if (!isStr(s?.id) || !s.id.startsWith(`${c.id}-`)) err('節の id は「<章id>-<連番>」にしてください');
+      if (textIds.has(s?.id)) err('節の id が重複しています');
+      textIds.add(s?.id);
+      for (const k of ['title', 'digest']) if (!isStr(s?.[k])) err(`${k} がありません`);
+      if (!Array.isArray(s?.points) || !s.points.length || !s.points.every(isStr)) err('points は1件以上の文字列にしてください');
+      if (!Array.isArray(s?.entryIds)) err('entryIds は配列にしてください');
+      for (const id of s?.entryIds || []) if (!ids.has(id)) err(`entryIds のリンク切れ：${id}`);
+      if (!Array.isArray(s?.sources) || !s.sources.length) err('sources（公式ドキュメント）を1件以上書いてください');
+      for (const x of s?.sources || []) if (!isStr(x?.title) || !/^https:\/\//.test(x?.url)) err('sources には title と https:// の url を書いてください');
+      if (!Array.isArray(s?.blocks) || !s.blocks.length) {
+        err('blocks がありません');
+        continue;
+      }
+      s.blocks.forEach((b, i) => {
+        for (const m of checkBlock(b, ids, dangerIds)) err(`blocks[${i}]（${b?.type}）：${m}`);
+      });
+      const strings = [s.digest, ...(s.points || []), ...s.blocks.flatMap(blockTexts)].filter(isStr);
+      for (const t of new Set(strings.flatMap(extractTerms))) if (!terms.has(t)) err(`用語集にない [[${t}]] があります`);
+      for (const t of strings) if ((t.match(/`/g) || []).length % 2) err(`バッククォートが閉じていません：${t.slice(0, 20)}…`);
+    }
+    if (c.sections.every((s) => Array.isArray(s?.blocks)) && c.minutes !== readingMinutes(c)) add('warn', name, c.id, `minutes は ${readingMinutes(c)} が目安です：${c.minutes}`);
+  }
+
   // ---- meta ----
   const byTool = {};
   for (const { e } of all) byTool[e.tool] = (byTool[e.tool] || 0) + 1;
@@ -233,6 +282,8 @@ export function validateAll(input) {
     glossary: glossary.length,
     quiz: (input.quiz || []).length,
     scenes: (input.scenes || []).length,
+    chapters: texts.length,
+    sections: texts.reduce((n, t) => n + (t.chapter.sections?.length || 0), 0),
   };
   const meta = input.meta;
   if (meta) {
@@ -250,6 +301,8 @@ export function validateAll(input) {
     用語: glossary.length,
     フロー: actual.flows,
     クイズ: actual.quiz,
+    章: actual.chapters,
+    節: actual.sections,
     エラー: issues.filter((x) => x.level === 'error').length,
     警告: issues.filter((x) => x.level === 'warn').length,
   };
@@ -267,6 +320,64 @@ function asArray(v, file, add) {
     return [];
   }
   return v;
+}
+
+/**
+ * 解説テキストの1ブロックを検査する。
+ * @param {any} b
+ * @param {Map<string, string>} ids        エントリの id
+ * @param {Set<string>} dangerIds          「危険」のエントリの id
+ * @returns {string[]} エラーメッセージ
+ */
+function checkBlock(b, ids, dangerIds) {
+  if (!BLOCK_TYPES.includes(b?.type)) return ['type が不正です'];
+  const strs = (v) => Array.isArray(v) && v.length > 0 && v.every(isStr);
+  const out = [];
+  switch (b.type) {
+    case 'h':
+    case 'p':
+      if (!isStr(b.text)) out.push('text がありません');
+      break;
+    case 'list':
+    case 'steps':
+      if (!strs(b.items)) out.push('items は1件以上の文字列にしてください');
+      break;
+    case 'note':
+      if (!NOTE_KINDS.includes(b.kind)) out.push(`kind が不正です：${b.kind}`);
+      if (!isStr(b.text)) out.push('text がありません');
+      break;
+    case 'example':
+      if (!isStr(b.text) || !isStr(b.answer)) out.push('text と answer を書いてください');
+      break;
+    case 'table':
+      if (!Array.isArray(b.header) || !Array.isArray(b.rows) || !b.rows.length) out.push('header と rows を書いてください');
+      else if (b.rows.some((r) => r.length !== b.header.length)) out.push('header と列の数が違う行があります');
+      break;
+    case 'code':
+      if (!isStr(b.code)) out.push('code がありません');
+      else if (b.entryId != null && !ids.has(b.entryId)) out.push(`entryId のリンク切れ：${b.entryId}`);
+      else if (DANGER_CMD_RE.test(b.code) && !dangerIds.has(b.entryId)) out.push('危険なコマンドには、「危険」の項目の entryId を書いてください（コピー前に確認を出すため）');
+      break;
+    case 'branch':
+      if (!Array.isArray(b.states) || !b.states.length) out.push('states がありません');
+      for (const s of b.states || []) {
+        if (!isStr(s?.caption)) out.push('states に caption がありません');
+        out.push(...checkDiagram(s?.state));
+      }
+      break;
+    case 'figure': {
+      const f = b.figure;
+      if (!FIGURE_TYPES.includes(f?.type)) out.push(`図の type が不正です：${f?.type}`);
+      else if (!Array.isArray({ layers: f.levels, flow: f.steps, seq: f.rows, terminal: f.lines, dir: f.tree }[f.type])) out.push(`図（${f.type}）のデータがありません`);
+      else if (f.type === 'flow') {
+        const known = new Set(f.steps.map((s) => s.id));
+        for (const n of f.steps.flatMap((s) => s.next ?? [])) if (!known.has(n.to)) out.push(`図の next のリンク切れ：${n.to}`);
+      }
+      if (/\[\[|`/.test(JSON.stringify(f))) out.push('図の中では [[用語]] と `code` は使えません');
+      break;
+    }
+  }
+  return out;
 }
 
 /**

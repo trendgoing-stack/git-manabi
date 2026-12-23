@@ -1,0 +1,221 @@
+{
+  "id": "t10",
+  "part": "t",
+  "order": 10,
+  "title": "第10章 もう一歩進む",
+  "summary": "基本が身に付いたら役立つ機能を紹介します。ターミナルから GitHub を操作する gh、リリースの目印になるタグ、サイトの公開、設定の工夫、不具合の原因探しを取り上げます。",
+  "minutes": 7,
+  "sections": [
+    {
+      "id": "t10-01",
+      "title": "10.1 gh でターミナルから操作する",
+      "points": ["`gh` は、GitHub をターミナルから操作する公式の道具", "最初に `gh auth login` でログインする", "ブランチの push からプルリクエスト、マージまで続けて行える"],
+      "digest": "`gh`（GitHub CLI）を使うと、プルリクエストや Issue の操作をブラウザに移らずに行えます。`git` が記録を、`gh` が GitHub の機能を受け持つ、と考えると整理できます。",
+      "blocks": [
+        {"type": "p", "text": "[[GitHub CLI]] は、GitHub が提供しているコマンドです。Git とは別にインストールが必要です。入れたら、最初に一度だけログインします。"},
+        {"type": "code", "lang": "shell", "caption": "質問に答えていくとログインできる", "code": "gh auth login"},
+        {"type": "h", "text": "git と gh の分担"},
+        {"type": "table", "header": ["やりたいこと", "使うもの"], "rows": [["記録する・ブランチを切る・合流させる", "`git`"], ["プルリクエスト、Issue、リポジトリの作成", "`gh`"]]},
+        {"type": "h", "text": "1つの作業を gh で進める"},
+        {
+          "type": "code",
+          "lang": "shell",
+          "caption": "push からマージまで",
+          "code": "git push -u origin add-soup\ngh pr create --fill\ngh pr checks\ngh pr merge --squash --delete-branch"
+        },
+        {"type": "list", "items": ["`--fill`：コミットのメッセージから、タイトルと説明を埋めます", "`gh pr checks`：[[CI]] の結果を表示します", "`--delete-branch`：マージしたあと、GitHub と手元のブランチを消します"]},
+        {"type": "p", "text": "番号を付けなければ、今いるブランチのプルリクエストが対象になります。"},
+        {"type": "h", "text": "よく使うもの"},
+        {
+          "type": "table",
+          "header": ["コマンド", "できること"],
+          "rows": [
+            ["`gh repo create`", "リポジトリを作る"],
+            ["`gh pr list`", "プルリクエストの一覧"],
+            ["`gh pr view --web`", "ブラウザで開く"],
+            ["`gh issue list`", "Issue の一覧"],
+            ["`gh browse`", "リポジトリのページを開く"]
+          ]
+        },
+        {"type": "note", "kind": "tip", "text": "使い方を忘れたら、`gh pr --help` のように `--help` を付けると、使えるコマンドと例が表示されます。"}
+      ],
+      "entryIds": ["gh-auth-login", "gh-pr-create", "gh-pr-checks", "gh-pr-merge", "gh-repo-create", "gh-browse"],
+      "sources": [
+        {"title": "GitHub CLI マニュアル（英語）", "url": "https://cli.github.com/manual/"},
+        {"title": "gh pr create（英語）", "url": "https://cli.github.com/manual/gh_pr_create"},
+        {"title": "gh pr merge（英語）", "url": "https://cli.github.com/manual/gh_pr_merge"}
+      ]
+    },
+    {
+      "id": "t10-02",
+      "title": "10.2 タグでリリースの目印を付ける",
+      "points": ["タグは、特定のコミットに付ける動かない目印", "`git push` ではタグは送られない。別に送る", "番号は `v1.2.3` の形が広く使われている"],
+      "digest": "公開したバージョンには、`git tag -a` でタグを付けておきます。普通の push では送られないので、`git push origin タグ名` で送ります。",
+      "blocks": [
+        {"type": "p", "text": "[[ブランチ]]はコミットするたびに動く目印ですが、[[タグ]]は動きません。「このコミットがバージョン 1.0.0」という印を残すのに使います。"},
+        {"type": "code", "lang": "shell", "caption": "タグを付けて、GitHub に送る", "code": "git tag -a v1.0.0 -m \"最初の公開版\"\ngit push origin v1.0.0"},
+        {
+          "type": "branch",
+          "states": [
+            {
+              "caption": "v1.0.0 を付けたあと、開発が進んだところ",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"], "label": "v1"}, {"id": "C", "parents": ["B"]}, {"id": "D", "parents": ["C"]}],
+                "branches": {"main": "D"},
+                "head": "main",
+                "highlight": ["B"]
+              }
+            }
+          ],
+          "note": "`main` は先へ進みますが、タグを付けたコミット（v1 と書いた位置）は変わりません。"
+        },
+        {"type": "h", "text": "番号の付け方"},
+        {"type": "p", "text": "`v1.2.3` のように、3つの数字を使う決め方（セマンティックバージョニング）が広く使われています。"},
+        {"type": "table", "header": ["位置", "上げるとき"], "rows": [["1つ目（メジャー）", "今までの使い方が変わる変更をした"], ["2つ目（マイナー）", "使い方はそのままで、機能を足した"], ["3つ目（パッチ）", "不具合を直した"]]},
+        {"type": "h", "text": "タグを使う"},
+        {"type": "code", "lang": "shell", "caption": "一覧、バージョン間の違い、当時の状態を見る", "code": "git tag\ngit diff v1.0.0 v1.1.0\ngit switch --detach v1.0.0"},
+        {"type": "p", "text": "GitHub では、タグをもとに「Releases」を作り、変更点の説明や配布するファイルを添えられます。"},
+        {"type": "note", "kind": "caution", "text": "一度 push したタグを、別のコミットに付け替えるのは避けましょう。すでに取得した人の手元では古いままになり、同じ番号で中身の違うものができてしまいます。間違えたら、新しい番号で出し直すのが安全です。"}
+      ],
+      "entryIds": ["git-tag", "git-push-tag", "git-tag-list", "git-tag-delete", "git-diff-commits", "git-switch-detach"],
+      "sources": [
+        {"title": "git tag（英語）", "url": "https://git-scm.com/docs/git-tag"},
+        {"title": "リポジトリのリリースを管理する", "url": "https://docs.github.com/ja/repositories/releasing-projects-on-github/managing-releases-in-a-repository"}
+      ]
+    },
+    {
+      "id": "t10-03",
+      "title": "10.3 GitHub Pages で公開する",
+      "points": ["HTML などのファイルを、そのままウェブサイトとして公開できる", "設定は「Settings」→「Pages」から", "リポジトリが公開なら、サイトの元のファイルも誰でも見られる"],
+      "digest": "GitHub Pages を使うと、リポジトリの HTML などをウェブサイトとして公開できます。一度設定すれば、以後は push するだけで更新されます。",
+      "blocks": [
+        {"type": "p", "text": "[[GitHub Pages]] は、HTML・CSS・JavaScript などのファイルを、そのまま配信してくれる機能です。自分でサーバーを用意する必要はありません。作品の紹介や説明のページに向いています。"},
+        {
+          "type": "steps",
+          "items": [
+            "公開したいファイルを push する。入口になるページは `index.html` にする",
+            "リポジトリの「Settings」を開き、左の「Pages」を選ぶ",
+            "「Source」で「Deploy from a branch」を選ぶ",
+            "ブランチ（`main`）とフォルダ（`/ (root)` か `/docs`）を選び、「Save」を押す",
+            "数分待ってから画面を開き直すと、公開された URL が表示される"
+          ]
+        },
+        {
+          "type": "figure",
+          "figure": {
+            "type": "dir",
+            "tree": [
+              {
+                "name": "recipe-book/",
+                "children": [{"name": "index.html", "note": "最初に開くページ", "hl": true}, {"name": "style.css", "note": "見た目"}, {"name": "images/", "note": "画像"}]
+              }
+            ],
+            "caption": "いちばん簡単な構成"
+          }
+        },
+        {"type": "p", "text": "URL は、ふつう `https://ユーザー名.github.io/リポジトリ名/` になります。以後は `main` に push するたびに、自動で更新されます。"},
+        {
+          "type": "note",
+          "kind": "pitfall",
+          "text": "手元では表示されるのに公開すると画像が出ないときは、ファイル名の大文字と小文字を確かめましょう。Windows や Mac では区別されないことが多いのですが、公開先では `Photo.jpg` と `photo.jpg` は別のファイルです。また、`/style.css` のように `/` で始めると、リポジトリ名の部分が抜けて見つからなくなります。"
+        },
+        {"type": "p", "text": "動かせるのは、ファイルをそのまま配信するサイトだけです。データベースやログインの処理など、サーバー側のプログラムは動きません。"},
+        {
+          "type": "note",
+          "kind": "caution",
+          "text": "公開したサイトは、URL を知らない人にも検索などで見つかることがあります。住所や電話番号などの個人の情報を載せていないか、公開する前に確かめましょう。使えるプランや条件は GitHub Docs で確認してください。"
+        }
+      ],
+      "entryIds": ["web-pages", "web-create-repo", "git-push"],
+      "sources": [{"title": "GitHub Pages サイトを作成する", "url": "https://docs.github.com/ja/pages/getting-started-with-github-pages/creating-a-github-pages-site"}]
+    },
+    {
+      "id": "t10-04",
+      "title": "10.4 設定とエイリアスで使いやすくする",
+      "points": ["よく使う長いコマンドには、短い別名（エイリアス）を付けられる", "設定には「全体（`--global`）」と「そのリポジトリだけ」がある", "改行コードの設定で、身に覚えのない差分を防げる"],
+      "digest": "`git config` で、別名を付けたり、エディタや改行コードの扱いを決めたりできます。`--global` は全体、付けなければ今のリポジトリだけに効き、両方あるときはリポジトリの設定が優先されます。",
+      "blocks": [
+        {"type": "h", "text": "別名を付ける"},
+        {
+          "type": "code",
+          "lang": "shell",
+          "caption": "git st、git lg で使えるようになる",
+          "code": "git config --global alias.st status\ngit config --global alias.lg \"log --oneline --graph --all\""
+        },
+        {"type": "p", "text": "`git lg` と打つだけで、枝分かれの図つきの履歴が見られます。慣れないうちは元のコマンドを覚えるためにも、長いものにだけ付けるのがおすすめです。"},
+        {"type": "h", "text": "設定の優先順位"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "layers",
+            "arrow": ["優先", ""],
+            "levels": [{"label": "リポジトリの設定", "hl": true}, {"label": "全体の設定（--global）"}, {"label": "パソコン全体（--system）"}],
+            "caption": "同じ項目があるときは、上のものが使われる"
+          }
+        },
+        {"type": "p", "text": "たとえば、仕事用のリポジトリでだけ別のメールアドレスを使いたいときは、そのフォルダの中で `--global` を付けずに設定します。"},
+        {"type": "code", "lang": "shell", "caption": "このリポジトリだけ、別のアドレスにする", "code": "git config user.email \"yamada@company.example\""},
+        {"type": "code", "lang": "shell", "caption": "どの設定が、どのファイルに書かれているか", "code": "git config --list --show-origin"},
+        {"type": "h", "text": "入れておくと便利な設定"},
+        {
+          "type": "table",
+          "header": ["設定", "効果"],
+          "rows": [
+            ["`core.editor \"code --wait\"`", "メッセージを VS Code で書く"],
+            ["`init.defaultBranch main`", "新しいリポジトリを main で始める"],
+            ["`pull.rebase false`", "pull の取り込み方をマージに決める"],
+            ["`fetch.prune true`", "消えたブランチの控えを自動で片付ける"]
+          ]
+        },
+        {"type": "p", "text": "どれも `git config --global` に続けて書きます。"},
+        {"type": "h", "text": "改行コード"},
+        {"type": "p", "text": "Windows と Mac・Linux では、行の終わりを表す[[改行コード]]が違います。混ざると、変えていないのに全部の行が差分になることがあります。"},
+        {"type": "code", "lang": "shell", "caption": "Windows の場合", "code": "git config --global core.autocrlf true"},
+        {"type": "code", "lang": "shell", "caption": "Mac・Linux の場合", "code": "git config --global core.autocrlf input"},
+        {"type": "note", "kind": "tip", "text": "チームでそろえたいときは、リポジトリに `.gitattributes` というファイルを置き、`* text=auto` と書いてコミットします。各自の設定に頼らずに済みます。"}
+      ],
+      "entryIds": ["git-config-alias", "git-config-editor", "git-config-list", "git-config-pull-rebase", "git-config-autocrlf"],
+      "sources": [
+        {"title": "git config（英語）", "url": "https://git-scm.com/docs/git-config"},
+        {"title": "gitattributes（英語）", "url": "https://git-scm.com/docs/gitattributes"}
+      ]
+    },
+    {
+      "id": "t10-05",
+      "title": "10.5 不具合が入ったコミットを探す",
+      "points": ["`git bisect` は、半分ずつ絞って原因のコミットを見つける", "「動いていた時点」と「壊れている時点」を教える", "終わったら `git bisect reset` で元に戻る"],
+      "digest": "いつからか動かなくなったときは、`git bisect` で原因のコミットを探せます。良い・悪いを答えるたびに候補が半分になり、1000個のコミットからでも10回ほどで見つかります。",
+      "blocks": [
+        {"type": "p", "text": "「先週は動いていたのに、今は動かない」。その間に50個のコミットがあっても、1つずつ試す必要はありません。真ん中を試して、壊れていれば前半、動けば後半に原因がある、と半分ずつ絞れます。これを Git に任せるのが `git bisect` です。"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "seq",
+            "rows": [
+              {"title": "1回目", "cells": [{"text": "良"}, {"text": ""}, {"text": "", "kind": "dim"}, {"text": "試す", "kind": "hl"}, {"text": ""}, {"text": "悪"}]},
+              {"title": "2回目", "cells": [{"text": ""}, {"text": ""}, {"text": ""}, {"text": "良"}, {"text": "試す", "kind": "hl"}, {"text": "悪"}]}
+            ],
+            "caption": "候補が半分ずつ減っていく"
+          }
+        },
+        {"type": "code", "lang": "shell", "caption": "今は壊れていて、v1.0.0 では動いていた", "code": "git bisect start\ngit bisect bad\ngit bisect good v1.0.0"},
+        {"type": "p", "text": "Git が真ん中あたりのコミットに切り替えてくれるので、実際に動かして確かめ、結果を答えます。"},
+        {"type": "code", "lang": "shell", "caption": "動いた", "code": "git bisect good"},
+        {"type": "code", "lang": "shell", "caption": "壊れていた", "code": "git bisect bad"},
+        {"type": "p", "text": "くり返すと、最後に `… is the first bad commit` と表示されます。それが原因のコミットです。`git show` で中身を読みましょう。"},
+        {"type": "code", "lang": "shell", "caption": "調べ終わったら、元のブランチに戻る", "code": "git bisect reset"},
+        {
+          "type": "note",
+          "kind": "pitfall",
+          "text": "調べている間は、過去のコミットに切り替わった [[detached HEAD]] の状態です。`git bisect reset` を忘れると、そのまま作業を続けてしまうので、終わったら必ず戻りましょう。始める前には、変更をコミットするか stash しておきます。"
+        },
+        {"type": "p", "text": "別の理由でうまく試せないコミットに当たったら、`git bisect skip` で飛ばせます。テストのコマンドがあるなら、`git bisect run npm test` のように渡すと、良い・悪いの判定まで自動で行われます。"},
+        {"type": "note", "kind": "tip", "text": "絞り込みがうまくいくのは、1つのコミットに1つの目的の変更だけが入っているときです。原因のコミットが小さければ、直すところもすぐに分かります。2.4 で学んだコミットの分け方が、ここで生きてきます。"},
+        {"type": "h", "text": "テキストはここまで"},
+        {"type": "p", "text": "ひととおり読み終えたら、クイズやフラッシュカードでコマンドを確かめ、実際のリポジトリで使ってみましょう。忘れたときは、検索タブでやりたいことを入力すれば、いつでも引き直せます。"}
+      ],
+      "entryIds": ["git-bisect", "git-show", "git-log-pickaxe", "git-switch-detach"],
+      "sources": [{"title": "git bisect（英語）", "url": "https://git-scm.com/docs/git-bisect"}]
+    }
+  ]
+}

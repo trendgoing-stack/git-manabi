@@ -5,5 +5,7 @@
   "assets": {
     // リポジトリ直下をそのまま公開する。公開しないファイルは .assetsignore に書く
     "directory": "."
-  }
+  },
+  // プルリクエストなど main 以外のブランチのプレビュー（npx wrangler preview）に必要。空のままでよい
+  "previews": {}
 }

@@ -1,7 +1,23 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.09.27-1",
+  "dataVersion": "2026.12.23-1",
   "entryFiles": ["entries/git.json", "entries/gh.json", "entries/github-web.json"],
+  "parts": [
+    {"id": "g", "title": "第1部 Git の基本", "order": 1},
+    {"id": "t", "title": "第2部 GitHub とチーム開発", "order": 2}
+  ],
+  "textFiles": [
+    "text/t01-start.json",
+    "text/t02-record.json",
+    "text/t03-history.json",
+    "text/t04-branch.json",
+    "text/t05-merge.json",
+    "text/t06-undo.json",
+    "text/t07-remote.json",
+    "text/t08-pull-request.json",
+    "text/t09-team.json",
+    "text/t10-next.json"
+  ],
   "counts": {
     "git": 82,
     "gh": 12,
@@ -9,6 +25,8 @@
     "flows": 5,
     "glossary": 30,
     "quiz": 10,
-    "scenes": 8
+    "scenes": 8,
+    "chapters": 10,
+    "sections": 44
   }
 }

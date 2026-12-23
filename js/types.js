@@ -75,6 +75,8 @@
  * @property {number} schemaVersion
  * @property {string} dataVersion
  * @property {string[]} entryFiles   data/ からの相対パス
+ * @property {Part[]} parts          解説テキストの部
+ * @property {string[]} textFiles    解説テキストの章（data/ からの相対パス）
  * @property {Object<string, number>} counts
  */
 
@@ -122,6 +124,55 @@
  */
 
 /**
+ * @typedef {Object} Part  解説テキストの部
+ * @property {string} id
+ * @property {string} title
+ * @property {number} order
+ */
+
+/**
+ * 図データ（js/figure.js）。種類ごとの項目は CONTENT.md の「図（figure）」。
+ * @typedef {Object} FigureData
+ * @property {'layers'|'flow'|'seq'|'terminal'|'dir'} type
+ * @property {string} [caption]
+ */
+
+/**
+ * テキストの本文のブロック。文字列では [[用語]] と `code` が使える（code と図の中を除く）。
+ * @typedef {{type: 'h', text: string}
+ *   | {type: 'p', text: string}
+ *   | {type: 'list'|'steps', items: string[], title?: string}
+ *   | {type: 'figure', figure: FigureData}
+ *   | {type: 'branch', states: {caption: string, state: DiagState}[], note?: string}
+ *   | {type: 'table', header: string[], rows: string[][], title?: string}
+ *   | {type: 'code', code: string, lang?: 'shell'|'text', caption?: string, entryId?: string}
+ *   | {type: 'note', kind: 'tip'|'pitfall'|'caution', text: string, title?: string}
+ *   | {type: 'example', text: string, answer: string, title?: string}} Block
+ */
+
+/**
+ * @typedef {Object} TextSection
+ * @property {string} id          <章id>-<2桁連番>（例：t04-02）
+ * @property {string} title       例：4.2 ブランチを作って切り替える
+ * @property {string[]} points    この節の要点
+ * @property {string} digest      要約表示のまとめ
+ * @property {Block[]} blocks
+ * @property {string[]} entryIds  関連するエントリ。節のクイズの出題範囲にもなる
+ * @property {{title: string, url: string}[]} sources  公式ドキュメント
+ */
+
+/**
+ * @typedef {Object} TextChapter  data/text/<章id>.json
+ * @property {string} id
+ * @property {string} part        Part の id
+ * @property {number} order
+ * @property {string} title
+ * @property {string} summary
+ * @property {number} minutes     読む時間の目安
+ * @property {TextSection[]} sections
+ */
+
+/**
  * @typedef {Object} Scene
  * @property {string} id
  * @property {string} title
@@ -145,6 +196,7 @@
  * @property {'normal'|'large'} fontSize
  * @property {boolean} confirmDanger
  * @property {boolean} analyticsOff
+ * @property {'detail'|'summary'} learnMode  テキストの表示の詳しさ
  */
 
 export {};

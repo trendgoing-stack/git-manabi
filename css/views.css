@@ -458,9 +458,6 @@
   color: var(--text);
   text-decoration: none;
 }
-.menu-card.disabled {
-  opacity: 0.5;
-}
 .term-row {
   width: 100%;
   text-align: left;
@@ -848,3 +845,280 @@
 .cards-help {
   text-align: center;
 }
+
+/* ---- テキスト（目次・章） ---- */
+.lesson-list-card {
+  list-style: none;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.lesson-list-card li + li {
+  border-top: 1px solid var(--border);
+}
+.lesson-list-card a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 0;
+  color: var(--text);
+  text-decoration: none;
+}
+.lesson-row-main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.read-mark {
+  flex: none;
+  min-width: 3.6em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-sub);
+  font-size: 0.78rem;
+  text-align: center;
+}
+.read-mark.is-done {
+  background: var(--safe-bg);
+  color: var(--safe);
+  font-weight: 700;
+}
+.lesson-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  font-size: 0.85rem;
+  color: var(--text-sub);
+}
+.lesson-crumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+.lesson-title {
+  margin: 0 0 12px;
+  font-size: 1.3rem;
+}
+
+/* ---- テキスト（節の本文） ---- */
+.lesson-body > * {
+  margin: 14px 0 0;
+}
+.lesson-body p {
+  line-height: 1.85;
+}
+.lesson-body p,
+.lesson-body .lesson-list {
+  margin-bottom: 0;
+}
+.lesson-body div > p {
+  margin-top: 0;
+}
+.lesson-body code,
+.lesson-digest code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--code-bg);
+  color: var(--code-text);
+}
+.lesson-body .lesson-h {
+  margin-top: 26px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+  font-size: 1.08rem;
+  outline: none;
+  scroll-margin-top: calc(var(--appbar-h) + var(--sat) + 10px);
+}
+.lesson-body .lesson-points {
+  padding: 10px 14px 10px 32px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+.lesson-digest {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.lesson-list {
+  margin: 0;
+  padding-left: 1.6em;
+}
+.lesson-list li + li,
+.lesson-points li + li {
+  margin-top: 4px;
+}
+.lesson-block-title {
+  font-weight: 700;
+}
+.lesson-note {
+  display: grid;
+  padding: 10px 14px;
+  border-left: 4px solid var(--safe);
+  border-radius: 10px;
+  background: var(--safe-bg);
+}
+.lesson-note.is-pitfall {
+  border-left-color: var(--caution);
+  background: var(--caution-bg);
+}
+.lesson-note.is-caution {
+  border-left-color: var(--danger);
+  background: var(--danger-bg);
+}
+.lesson-example {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.lesson-example summary,
+.lesson-toc summary {
+  min-height: var(--tap);
+  align-content: center;
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+.lesson-toc {
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.lesson-toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 6px;
+}
+.lesson-toc button {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.lesson-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+.lesson-table th,
+.lesson-table td {
+  min-width: 7em;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.6;
+}
+.lesson-table th {
+  background: var(--surface-2);
+}
+.codebox {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--code-bg);
+  overflow: hidden;
+}
+.codebox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-sub);
+  font-size: 0.82rem;
+}
+.codebox-head .btn-small {
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+}
+.codebox pre {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  color: var(--code-text);
+  line-height: 1.65;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.codebox pre code {
+  padding: 0;
+  background: none;
+  font-size: 1em;
+}
+.lesson-actions {
+  margin-top: 24px;
+}
+.lesson-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 20px;
+}
+.lesson-nav .btn {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 8px 12px;
+  font-size: 0.88rem;
+}
+.lesson-nav .lesson-nav-next {
+  align-items: flex-end;
+  text-align: right;
+}
+
+/* ---- テキストの図（js/figure.js） ---- */
+.fig {
+  margin: 0;
+}
+.fig-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.fig figcaption {
+  margin-top: 2px;
+  color: var(--text-sub);
+  font-size: 0.82rem;
+  text-align: center;
+}
+.figure-svg { display: block; height: auto; margin: 0 auto; }
+.fig-node { fill: var(--surface); stroke: var(--text-sub); stroke-width: 1.5; }
+.fig-line { fill: none; stroke: var(--text-sub); stroke-width: 1.5; }
+.fig-dashed { stroke-dasharray: 6 4; }
+.fig-arrowhead { fill: var(--text-sub); }
+.fig-text { fill: var(--text); }
+.fig-text-muted { fill: var(--text-sub); }
+.fig-on-accent { fill: var(--accent-text); }
+.fig-bold { font-weight: 700; }
+.fig-mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; white-space: pre; }
+.fig-label-bg { fill: var(--bg); opacity: 0.92; }
+.fig-grid { stroke: var(--border); stroke-width: 1.2; }
+.fig-bar { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+.fig-bar-actual { fill: var(--accent); }
+.fig-cell-dim { fill: var(--surface-2); stroke: var(--text-sub); stroke-width: 1.2; }
+.fig-dir-folder { fill: var(--accent); }
+.fig-term { fill: var(--term-bg); }
+.fig-term-dot { fill: var(--term-muted); opacity: 0.6; }
+.fig-term-text { fill: var(--term-text); }
+.fig-term-muted { fill: var(--term-muted); }
+.fig-term-prompt { fill: var(--term-prompt); font-weight: 700; }
+.fig-term-hl { fill: var(--term-text); font-weight: 700; }
+.fig-term-hlbg { fill: var(--term-hl); }
+.fig-term-ok { fill: var(--term-ok); }
+.fig-term-ng { fill: var(--term-ng); }

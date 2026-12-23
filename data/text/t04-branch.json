@@ -1,0 +1,171 @@
+{
+  "id": "t04",
+  "part": "g",
+  "order": 4,
+  "title": "第4章 ブランチで作業を分ける",
+  "summary": "本体に影響を与えずに変更を試せる、ブランチの使い方を学びます。作る・切り替える・片付けるの流れと、作業の途中で切り替えたくなったときの stash も扱います。",
+  "minutes": 6,
+  "sections": [
+    {
+      "id": "t04-01",
+      "title": "4.1 ブランチとは",
+      "points": ["ブランチは、コミットを指す「動く目印」", "枝を分ければ、`main` をそのままにして試せる", "ブランチを作っても、ファイルのコピーは増えない"],
+      "digest": "ブランチは、コミットを指す名前付きの目印です。コミットすると目印が前へ進みます。枝を分けておけば、うまくいかなかった変更を `main` に混ぜずに済みます。",
+      "blocks": [
+        {"type": "p", "text": "レシピ集に新しい料理を足しながら、今のレシピの誤字も直したい。こんなとき、1つの流れで進めると、書きかけの料理と誤字の修正が混ざってしまいます。[[ブランチ]]を使うと、作業を枝分かれさせて別々に進められます。"},
+        {
+          "type": "branch",
+          "states": [
+            {
+              "caption": "feature ブランチで2回コミットしたところ",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}, {"id": "D", "parents": ["C"]}],
+                "branches": {"main": "B", "feature": "D"},
+                "head": "feature",
+                "highlight": ["C", "D"]
+              }
+            }
+          ],
+          "note": "`main` は B のまま動いていません。新しいコミット C と D は `feature` だけにあります。"
+        },
+        {"type": "p", "text": "ブランチの正体は「どのコミットを指しているか」を覚えている小さな目印です。ファイルを丸ごとコピーしているわけではないので、いくつ作っても重くなりません。コミットすると、今いるブランチの目印だけが新しいコミットへ進みます。"},
+        {"type": "h", "text": "main をきれいに保つ"},
+        {"type": "p", "text": "多くのチームでは、[[main]] を「いつでも使える状態」にしておき、作業は別のブランチで行います。作業が終わって確認できたら、`main` に合流（[[マージ]]）させます。"},
+        {"type": "list", "items": ["試してだめだったら：ブランチを消すだけ。`main` は無傷です", "急ぎの修正が入ったら：`main` から別のブランチを作って、先に直せます", "複数人で作業するとき：それぞれのブランチで進めれば、途中の変更がぶつかりません"]},
+        {
+          "type": "example",
+          "text": "`feature` ブランチでコミットしたあと `main` に切り替えると、`feature` で追加したファイルが見えなくなりました。消えてしまったのでしょうか。",
+          "answer": "消えていません。切り替えると、[[作業ツリー]]のファイルがそのブランチの状態に置き換わります。`git switch feature` で戻れば、また現れます。"
+        }
+      ],
+      "entryIds": ["git-branch-list", "git-switch-create", "git-branch-show-current"],
+      "sources": [{"title": "git branch（英語）", "url": "https://git-scm.com/docs/git-branch"}]
+    },
+    {
+      "id": "t04-02",
+      "title": "4.2 ブランチを作って切り替える",
+      "points": ["作って移るのは `git switch -c 名前`", "今いる場所から枝分かれするので、先に `main` を最新にする", "`checkout` は昔からの書き方。今は `switch` と `restore` が分かりやすい"],
+      "digest": "新しい作業は、最新の `main` から `git switch -c` でブランチを作って始めます。行き来は `git switch`、今いる場所は `git branch` で確かめられます。",
+      "blocks": [
+        {
+          "type": "steps",
+          "title": "新しい作業を始める手順",
+          "items": ["`git switch main` で `main` に移る", "`git pull` で最新にする（GitHub とつないでいる場合）", "`git switch -c 新しい名前` でブランチを作って移る", "編集して、いつもどおりコミットする"]
+        },
+        {"type": "code", "lang": "shell", "caption": "最新の main から枝分かれする", "code": "git switch main\ngit pull\ngit switch -c add-soup"},
+        {"type": "p", "text": "新しいブランチは、今いるコミットから枝分かれします。古い `main` や別の作業ブランチから作ると、あとで合流するときに余計な手間が増えるので、最初に場所を確かめましょう。"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "terminal",
+            "title": "recipe-book",
+            "lines": [{"kind": "prompt", "text": "git branch"}, {"kind": "hl", "text": "* add-soup"}, {"kind": "out", "text": "  main"}],
+            "caption": "* が付いているのが、今いるブランチ"
+          }
+        },
+        {"type": "h", "text": "名前の付け方"},
+        {"type": "p", "text": "何の作業か分かる、短い英語にするのが一般的です。`add-soup`、`fix-typo`、`feature/login` のように、`-` や `/` で区切ります。空白は使えません。"},
+        {"type": "h", "text": "switch と checkout"},
+        {
+          "type": "p",
+          "text": "古い記事では `git checkout -b add-soup` と書かれていることがあります。意味は同じです。`checkout` は「ブランチの切り替え」と「ファイルを元に戻す」の両方に使え、間違えやすいため、役割を分けた `switch` と `restore` が追加されました。"
+        },
+        {
+          "type": "table",
+          "header": ["やりたいこと", "今の書き方", "昔からの書き方"],
+          "rows": [
+            ["切り替える", "`git switch main`", "`git checkout main`"],
+            ["作って切り替える", "`git switch -c x`", "`git checkout -b x`"],
+            ["変更を捨てる", "`git restore a.md`", "`git checkout -- a.md`"]
+          ]
+        },
+        {"type": "note", "kind": "tip", "text": "`git switch -` で、直前にいたブランチに戻れます。2つのブランチを行き来するときに便利です。"}
+      ],
+      "entryIds": ["git-switch-create", "git-switch", "git-branch-list", "git-branch-show-current"],
+      "sources": [{"title": "git switch（英語）", "url": "https://git-scm.com/docs/git-switch"}, {"title": "git branch（英語）", "url": "https://git-scm.com/docs/git-branch"}]
+    },
+    {
+      "id": "t04-03",
+      "title": "4.3 途中の変更をよけておく（stash）",
+      "points": ["コミットするほどでもない途中の変更は `git stash` でよけておける", "取り出すのは `git stash pop`", "新しいファイルも含めるなら `-u` を付ける"],
+      "digest": "作業の途中で別のブランチに移りたいときは、`git stash push` で変更を一時的にしまい、戻ってきたら `git stash pop` で取り出します。",
+      "blocks": [
+        {"type": "p", "text": "作業の途中で「先にこちらを直してほしい」と頼まれたとします。まだコミットするほどまとまっていない変更があると、ブランチを切り替えられないことがあります。変更を一時的によけておくのが [[stash]] です。"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "flow",
+            "steps": [
+              {"id": "a", "label": "作業の途中"},
+              {"id": "b", "label": "git stash push"},
+              {"id": "c", "label": "別のブランチで修正"},
+              {"id": "d", "label": "元のブランチに戻る"},
+              {"id": "e", "label": "git stash pop"}
+            ],
+            "caption": "割り込みの作業が入ったとき"
+          }
+        },
+        {"type": "code", "lang": "shell", "caption": "説明を付けてしまい、切り替える", "code": "git stash push -m \"スープの分量を調整中\"\ngit switch main"},
+        {"type": "code", "lang": "shell", "caption": "戻ってきて取り出す", "code": "git switch add-soup\ngit stash pop"},
+        {
+          "type": "table",
+          "header": ["やりたいこと", "コマンド"],
+          "rows": [
+            ["しまったものの一覧", "`git stash list`"],
+            ["中身を確かめる", "`git stash show -p stash@{0}`"],
+            ["一覧に残したまま取り出す", "`git stash apply stash@{0}`"],
+            ["いらないものを消す", "`git stash drop stash@{0}`"]
+          ]
+        },
+        {"type": "p", "text": "しまった順に `stash@{0}`、`stash@{1}` と番号が付き、いちばん新しいものが 0 です。"},
+        {"type": "note", "kind": "pitfall", "text": "何も付けない `git stash push` では、まだ一度も `git add` していない新しいファイルはしまわれません。含めたいときは `git stash push -u` を使います。"},
+        {
+          "type": "note",
+          "kind": "pitfall",
+          "title": "Windows の PowerShell では",
+          "text": "PowerShell では `stash@{0}` の `{ }` が特別な意味に解釈されることがあります。`'stash@{0}'` のように引用符で囲みましょう。"
+        },
+        {"type": "note", "kind": "tip", "text": "stash は長くためておく場所ではありません。何日も置いておくなら、ブランチを作って「作業途中」としてコミットするほうが、見失わずに済みます。"}
+      ],
+      "entryIds": ["git-stash", "git-stash-pop", "git-stash-list", "git-stash-show", "git-stash-apply", "git-stash-drop"],
+      "sources": [{"title": "git stash（英語）", "url": "https://git-scm.com/docs/git-stash"}]
+    },
+    {
+      "id": "t04-04",
+      "title": "4.4 ブランチを片付ける",
+      "points": ["合流が済んだブランチは `git branch -d` で消す", "`-d` は、まだ合流していないブランチを消す前に止めてくれる", "GitHub 側のブランチは別に消す必要がある"],
+      "digest": "役目を終えたブランチは、`git branch -d` で削除します。まだ取り込んでいないコミットがあるときは止まってくれるので安全です。手元と GitHub のブランチは別々に消します。",
+      "blocks": [
+        {"type": "p", "text": "ブランチは増えても重くなりませんが、一覧が長くなると、どれが生きている作業か分からなくなります。合流したら消す、を習慣にしましょう。"},
+        {"type": "code", "lang": "shell", "caption": "合流済みか確かめてから消す", "code": "git switch main\ngit branch --merged\ngit branch -d add-soup"},
+        {"type": "p", "text": "消えるのは目印だけです。`main` に合流したコミットは残ります。今いるブランチは消せないので、先に別のブランチへ移ります。"},
+        {"type": "h", "text": "削除を断られたら"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "terminal",
+            "title": "recipe-book",
+            "lines": [
+              {"kind": "prompt", "text": "git branch -d add-soup"},
+              {"kind": "ng", "text": "error: the branch 'add-soup' is not"},
+              {"kind": "ng", "text": "fully merged."}
+            ],
+            "caption": "まだ合流していないコミットがある"
+          }
+        },
+        {"type": "p", "text": "これは「消すと、どこからも辿れなくなるコミットがあります」という警告です。本当にいらない作業なら、大文字の `-D` で強制的に消せます。"},
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "GitHub で[[スカッシュマージ]]したブランチも、別のコミットとして取り込まれているため、`-d` で断られることがあります。プルリクエストが「Merged」になっていることを確かめてから `-D` で消しましょう。"
+        },
+        {"type": "h", "text": "GitHub 側のブランチ"},
+        {"type": "code", "lang": "shell", "caption": "GitHub のブランチを消し、手元の控えも整理する", "code": "git push origin --delete add-soup\ngit fetch --prune"},
+        {"type": "p", "text": "プルリクエストの画面の「Delete branch」ボタンで消した場合も、手元には `origin/add-soup` という控えが残ります。`git fetch --prune` で、GitHub にもうないブランチの控えを片付けられます。"},
+        {"type": "note", "kind": "tip", "text": "名前を付け間違えただけなら、作り直さなくても `git branch -m 新しい名前` で変えられます。"}
+      ],
+      "entryIds": ["git-branch-delete", "git-branch-merged", "git-push-delete-branch", "git-branch-rename"],
+      "sources": [{"title": "git branch（英語）", "url": "https://git-scm.com/docs/git-branch"}, {"title": "git fetch（英語）", "url": "https://git-scm.com/docs/git-fetch"}]
+    }
+  ]
+}

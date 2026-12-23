@@ -19,9 +19,11 @@ export const KEYS = {
   notes: 'notes',
   snippets: 'snippets',
   quiz: 'quiz',
+  read: 'read',
+  lastSection: 'lastSection',
 };
 /** エクスポート・インポートの対象 */
-const DATA_KEYS = ['settings', 'favorites', 'history', 'notes', 'snippets', 'quiz'];
+const DATA_KEYS = ['settings', 'favorites', 'history', 'notes', 'snippets', 'quiz', 'read', 'lastSection'];
 
 /** @type {(err: unknown) => void} */
 let errorHandler = () => {};
@@ -227,6 +229,29 @@ export function recordQuiz(id, correct) {
   write(KEYS.quiz, stats, false);
 }
 
+// ---- 解説テキストの読了記録 ----
+
+/** @returns {Object<string, number>} 節 id → 読了にした日時 */
+export function getRead() {
+  return read(KEYS.read, {});
+}
+
+export function setRead(id, done) {
+  const map = getRead();
+  if (done) map[id] = Date.now();
+  else delete map[id];
+  return write(KEYS.read, map, false);
+}
+
+/** 最後に開いた節の id（「続きから読む」用） @returns {string|null} */
+export function getLastSection() {
+  return read(KEYS.lastSection, null);
+}
+
+export function setLastSection(id) {
+  write(KEYS.lastSection, id, false);
+}
+
 // ---- エクスポート・インポート・全削除 ----
 
 export function exportData() {
@@ -274,6 +299,8 @@ export function checkImport(obj) {
   if (d.quiz != null && !(isObj(d.quiz) && Object.values(d.quiz).every((q) => isObj(q) && Number.isInteger(q.ok) && Number.isInteger(q.ng)))) {
     errs.push('quiz の形式が不正です');
   }
+  if (d.read != null && !(isObj(d.read) && Object.values(d.read).every((t) => typeof t === 'number'))) errs.push('read の形式が不正です');
+  if (d.lastSection != null && typeof d.lastSection !== 'string') errs.push('lastSection の形式が不正です');
   return errs;
 }
 
@@ -321,6 +348,8 @@ export function importData(obj, mode) {
       if (!cur || q.ok + q.ng > cur.ok + cur.ng) quiz[id] = q;
     }
     next.quiz = quiz;
+    next.read = { ...(d.read || {}), ...getRead() };
+    next.lastSection = getLastSection() ?? d.lastSection ?? null;
   }
 
   if (userTextBytes({ notes: next.notes ?? {}, snippets: next.snippets ?? [] }) > USER_TEXT_LIMIT_BYTES) {

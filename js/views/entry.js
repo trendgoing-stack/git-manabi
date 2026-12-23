@@ -1,6 +1,6 @@
 // 詳細画面。表示順は仕様どおり：
 // タイトルと危険度 → ビルダー → 説明 → 使用例 → ブランチ図 → 元に戻す方法・代替手段
-// → 前提・バージョン・シェル → 関連項目 → 自分用メモ
+// → 前提・バージョン・シェル → 関連項目 → テキスト → 自分用メモ
 
 import { h } from '../ui/dom.js';
 import { screen } from '../ui/chrome.js';
@@ -8,9 +8,10 @@ import { dangerBadge, toolBadge } from '../ui/badges.js';
 import { rich } from '../ui/rich.js';
 import { guardedCopy } from '../ui/copy.js';
 import { renderBuilder, displaySyntax } from '../ui/builder-ui.js';
-import { renderDiagram } from '../diagram.js';
+import { branchDiagram } from '../ui/diagram-ui.js';
 import { toast } from '../ui/toast.js';
-import { getEntry } from '../data.js';
+import { getEntry, sectionsOfEntry } from '../data.js';
+import { sectionHref } from './text.js';
 import { addHistory, isFavorite, toggleFavorite, getNote, setNote } from '../storage.js';
 import { categoryLabel, NOTE_MAX_LENGTH } from '../config.js';
 
@@ -39,6 +40,7 @@ export function renderEntry(ctx) {
       undoSection(entry),
       notesSection(entry),
       relatedSection(entry),
+      lessonSection(entry),
       memoSection(entry.id),
       footer(entry)
     )
@@ -119,15 +121,8 @@ function examplesSection(e) {
   );
 }
 
-/** ブランチ図（実行前と実行後を縦に並べる。横に長い図は図だけ横スクロール） */
 function diagramSection(d) {
-  const fig = (state, caption) =>
-    h('figure', { class: 'diagram-fig' }, h('figcaption', null, caption), h('div', { class: 'diagram-scroll' }, renderDiagram(state, caption)));
-  return section(
-    'ブランチ図',
-    h('div', { class: 'diagram' }, fig(d.before, '実行前'), h('div', { class: 'diagram-arrow', 'aria-hidden': 'true' }, '↓'), fig(d.after, '実行後')),
-    d.note ? h('p', { class: 'diagram-note' }, rich(d.note, { inline: true })) : null
-  );
+  return section('ブランチ図', branchDiagram([{ caption: '実行前', state: d.before }, { caption: '実行後', state: d.after }], d.note));
 }
 
 function undoSection(e) {
@@ -164,6 +159,13 @@ function relatedSection(e) {
       rel.map((r) => h('li', null, h('a', { href: `#/entry/${r.id}` }, r.syntax ? h('code', null, displaySyntax(r.syntax).split('\n')[0]) : null, h('span', null, r.title))))
     )
   );
+}
+
+/** この項目を扱っている解説テキストの節 */
+function lessonSection(e) {
+  const list = sectionsOfEntry(e.id);
+  if (!list.length) return null;
+  return section('テキストで学ぶ', h('ul', { class: 'link-list' }, list.map((x) => h('li', null, h('a', { href: sectionHref(x) }, x.section.title)))));
 }
 
 /** 自分用メモ（入力のたびに少し待って保存） */

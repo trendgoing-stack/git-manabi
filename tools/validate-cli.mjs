@@ -20,7 +20,9 @@ const files = meta?.entryFiles ?? ['entries/git.json', 'entries/gh.json', 'entri
 const entryFiles = await Promise.all(files.map(async (name) => ({ name, entries: (await get(name)) ?? [] })));
 const [flows, glossary, quiz, scenes] = await Promise.all(['flows.json', 'glossary.json', 'quiz.json', 'scenes.json'].map(get));
 
-const { issues, stats } = validateAll({ meta, entryFiles, flows, glossary, quiz, scenes, loadErrors });
+const texts = await Promise.all((meta?.textFiles ?? []).map(async (name) => ({ name, chapter: await get(name) })));
+
+const { issues, stats } = validateAll({ meta, entryFiles, flows, glossary, quiz, scenes, texts, loadErrors });
 for (const x of issues) {
   console.log(`[${x.level}] ${x.file} ${x.id}: ${x.msg}`);
 }

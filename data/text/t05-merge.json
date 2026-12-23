@@ -1,0 +1,248 @@
+{
+  "id": "t05",
+  "part": "g",
+  "order": 5,
+  "title": "第5章 変更を合流させる",
+  "summary": "分かれたブランチを1つにする方法を学びます。基本のマージ、ぶつかったときのコンフリクトの直し方、履歴を一直線に整えるリベース、1つだけ取り込む cherry-pick を順に見ていきます。",
+  "minutes": 6,
+  "sections": [
+    {
+      "id": "t05-01",
+      "title": "5.1 マージで合流させる",
+      "points": ["取り込む側（`main`）に移ってから `git merge` を実行する", "`main` が進んでいなければ、目印を進めるだけの fast-forward になる", "両方が進んでいれば、合流点になるマージコミットができる"],
+      "digest": "マージは、別のブランチの変更を今いるブランチに取り込む操作です。取り込む側に移ってから実行します。相手側だけが進んでいれば fast-forward、両方が進んでいればマージコミットができます。",
+      "blocks": [
+        {"type": "p", "text": "ブランチでの作業が終わったら、`main` に合流させます。大事なのは、先に「取り込む側」に移ることです。「`main` に、`add-soup` を取り込む」と読むと間違えません。"},
+        {"type": "code", "lang": "shell", "caption": "main に add-soup を取り込む", "code": "git switch main\ngit merge add-soup"},
+        {"type": "h", "text": "main が進んでいなかったとき"},
+        {
+          "type": "branch",
+          "states": [
+            {
+              "caption": "マージ前",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}, {"id": "D", "parents": ["C"]}],
+                "branches": {"main": "B", "add-soup": "D"},
+                "head": "main"
+              }
+            },
+            {
+              "caption": "マージ後",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}, {"id": "D", "parents": ["C"]}],
+                "branches": {"main": "D", "add-soup": "D"},
+                "head": "main",
+                "highlight": ["D"]
+              }
+            }
+          ],
+          "note": "`main` の目印を D まで進めるだけで済みます。これを [[fast-forward]] と呼びます。"
+        },
+        {"type": "h", "text": "両方が進んでいたとき"},
+        {
+          "type": "branch",
+          "states": [
+            {
+              "caption": "マージ前",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}, {"id": "D", "parents": ["B"]}],
+                "branches": {"main": "C", "add-soup": "D"},
+                "head": "main"
+              }
+            },
+            {
+              "caption": "マージ後",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}, {"id": "D", "parents": ["B"]}, {"id": "M", "parents": ["C", "D"]}],
+                "branches": {"main": "M", "add-soup": "D"},
+                "head": "main",
+                "highlight": ["M"]
+              }
+            }
+          ],
+          "note": "2つの流れをつなぐ M ができます。親が2つあるこのコミットが、マージコミットです。"
+        },
+        {"type": "p", "text": "マージコミットを作るときは、メッセージを書くエディタが開くことがあります。用意された文のままでよければ、そのまま保存して閉じます。Vim が開いた場合は、`:wq` と打って Enter を押すと保存して終わります。"},
+        {
+          "type": "note",
+          "kind": "tip",
+          "text": "マージする前に、`git status` で未コミットの変更がないことを確かめておきましょう。もし思った結果にならなくても、直後なら `git reset --hard ORIG_HEAD` で取り込む前に戻せます。このコマンドは未コミットの変更も消すので、手元がきれいな状態で始めることが大切です。"
+        },
+        {
+          "type": "example",
+          "text": "`feature` にいるときに `git merge main` を実行すると、どうなりますか。",
+          "answer": "`feature` に `main` の変更が取り込まれます。`main` は変わりません。作業ブランチを最新の `main` に追い付かせたいときに使う形です。"
+        }
+      ],
+      "entryIds": ["git-merge", "git-switch", "git-merge-squash"],
+      "sources": [{"title": "git merge（英語）", "url": "https://git-scm.com/docs/git-merge"}]
+    },
+    {
+      "id": "t05-02",
+      "title": "5.2 コンフリクトを直す",
+      "points": ["同じ場所を別々に変えると、Git はどちらにするか決められない", "`<<<<<<<` から `>>>>>>>` の間を、残したい内容に書き直す", "直したら `git add`、`git commit`。やめるなら `git merge --abort`"],
+      "digest": "コンフリクトは、同じ場所の変更がぶつかったという知らせで、失敗ではありません。目印の間を正しい内容に書き直し、`git add` と `git commit` で完了します。迷ったら `git merge --abort` でマージ前に戻れます。",
+      "blocks": [
+        {"type": "p", "text": "2つのブランチで、同じファイルの同じあたりを別々に変えていると、Git はどちらを残せばよいか決められません。これが[[コンフリクト]]です。壊れたわけではなく、「ここは人が決めてください」という合図です。"},
+        {
+          "type": "figure",
+          "figure": {
+            "type": "terminal",
+            "title": "recipe-book",
+            "lines": [
+              {"kind": "prompt", "text": "git merge add-title"},
+              {"kind": "out", "text": "Auto-merging README.md"},
+              {"kind": "ng", "text": "CONFLICT (content): Merge conflict in"},
+              {"kind": "ng", "text": "README.md"},
+              {"kind": "out", "text": "Automatic merge failed; fix conflicts and"},
+              {"kind": "out", "text": "then commit the result."}
+            ],
+            "caption": "README.md でぶつかった"
+          }
+        },
+        {"type": "h", "text": "直し方"},
+        {
+          "type": "steps",
+          "items": [
+            "`git status` で「both modified」と出ているファイルを確かめる",
+            "ファイルを開き、`<<<<<<<` を探す",
+            "残したい内容に書き直し、`<<<<<<<`・`=======`・`>>>>>>>` の3行を消す",
+            "`git add ファイル名` で「直した」と伝える",
+            "すべて直したら `git commit` で完了する"
+          ]
+        },
+        {"type": "code", "lang": "text", "caption": "ぶつかった場所の表示", "code": "<<<<<<< HEAD\n# かんたんレシピ\n=======\n# 家のレシピ\n>>>>>>> add-title"},
+        {"type": "p", "text": "`<<<<<<< HEAD` から `=======` までが今いるブランチの内容、`=======` から `>>>>>>>` までが取り込もうとしている内容です。どちらかを選ぶだけでなく、両方を生かして書き直してもかまいません。"},
+        {"type": "code", "lang": "text", "caption": "書き直した例（目印の行は残さない）", "code": "# 家のかんたんレシピ"},
+        {"type": "code", "lang": "shell", "caption": "直したことを記録して完了", "code": "git add README.md\ngit commit"},
+        {"type": "h", "text": "困ったら"},
+        {
+          "type": "list",
+          "items": [
+            "いったんやめる：`git merge --abort` でマージを始める前に戻ります",
+            "片方の内容に決める：`git restore --ours ファイル名`（今いる側）か `git restore --theirs ファイル名`（取り込む側）を使い、そのあと `git add` します"
+          ]
+        },
+        {"type": "note", "kind": "pitfall", "text": "目印の行を消し忘れたまま `git add` しても、Git は止めてくれません。コミットする前に、`<<<<` でファイルを検索して、残っていないか確かめましょう。"},
+        {"type": "note", "kind": "tip", "text": "コンフリクトは、長く離れていたブランチほど大きくなります。ブランチを小さく短く保ち、こまめに `main` を取り込むのがいちばんの予防です。"}
+      ],
+      "entryIds": ["git-merge", "git-merge-abort", "git-conflict-ours-theirs", "git-status"],
+      "sources": [{"title": "git merge（英語）", "url": "https://git-scm.com/docs/git-merge"}, {"title": "git restore（英語）", "url": "https://git-scm.com/docs/git-restore"}]
+    },
+    {
+      "id": "t05-03",
+      "title": "5.3 リベースで載せ直す",
+      "points": ["リベースは、自分のコミットを新しい土台の上に作り直す", "履歴が一直線になって読みやすい", "すでに共有したコミットには使わない"],
+      "digest": "リベースは、枝分かれした自分のコミットを、最新の `main` の先に載せ直す操作です。履歴は一直線になりますが、コミットは作り直されて別物になるため、他の人と共有しているブランチでは使いません。",
+      "blocks": [
+        {"type": "p", "text": "作業している間に `main` が進んだとき、追い付く方法は2つあります。`main` を自分のブランチに[[マージ]]するか、自分のコミットを最新の `main` の上に載せ直すかです。後者が[[リベース]]です。"},
+        {"type": "code", "lang": "shell", "caption": "add-soup を最新の main の上に載せ直す", "code": "git switch add-soup\ngit rebase main"},
+        {
+          "type": "branch",
+          "states": [
+            {
+              "caption": "リベース前",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["B"]}, {"id": "D", "parents": ["B"]}, {"id": "E", "parents": ["D"]}],
+                "branches": {"main": "C", "add-soup": "E"},
+                "head": "add-soup"
+              }
+            },
+            {
+              "caption": "リベース後",
+              "state": {
+                "commits": [
+                  {"id": "A"},
+                  {"id": "B", "parents": ["A"]},
+                  {"id": "C", "parents": ["B"]},
+                  {"id": "D2", "parents": ["C"], "label": "D'"},
+                  {"id": "E2", "parents": ["D2"], "label": "E'"}
+                ],
+                "branches": {"main": "C", "add-soup": "E2"},
+                "head": "add-soup",
+                "highlight": ["D2", "E2"]
+              }
+            }
+          ],
+          "note": "D と E が、C の先に D' と E' として作り直されました。内容は同じでも、[[ハッシュ]]は別のものに変わります。"
+        },
+        {
+          "type": "table",
+          "header": ["", "マージ", "リベース"],
+          "rows": [["履歴の形", "枝分かれと合流が残る", "一直線になる"], ["元のコミット", "そのまま", "作り直される"], ["向いている場面", "共有しているブランチ", "自分だけのブランチ"]]
+        },
+        {
+          "type": "note",
+          "kind": "caution",
+          "title": "共有したコミットは作り直さない",
+          "text": "他の人も使っているブランチをリベースすると、相手の手元にあるコミットと食い違い、混乱のもとになります。リベースするのは「まだ自分しか使っていないコミット」だけ、と覚えておきましょう。"
+        },
+        {"type": "h", "text": "途中でコンフリクトしたら"},
+        {"type": "p", "text": "リベースでは、コミットを1つずつ載せ直すので、途中で止まることがあります。直して `git add` したら、`git commit` ではなく `git rebase --continue` で続けます。"},
+        {"type": "code", "lang": "shell", "caption": "直して続ける", "code": "git add curry.md\ngit rebase --continue"},
+        {"type": "code", "lang": "shell", "caption": "やめて、始める前に戻す", "code": "git rebase --abort"},
+        {"type": "p", "text": "push 済みのブランチを自分でリベースした場合は、普通の `git push` が断られます。その場合の送り方は 9.3 で扱います。"}
+      ],
+      "entryIds": ["git-rebase", "git-merge", "git-rebase-interactive", "git-push-force-lease"],
+      "sources": [{"title": "git rebase（英語）", "url": "https://git-scm.com/docs/git-rebase"}]
+    },
+    {
+      "id": "t05-04",
+      "title": "5.4 1つのコミットだけ取り込む",
+      "points": ["`git cherry-pick` は、選んだコミットの変更だけを今いるブランチに写す", "間違ったブランチでコミットしたときの引っ越しにも使える"],
+      "digest": "ブランチ全体ではなく、特定のコミットの変更だけがほしいときは `git cherry-pick` を使います。今いるブランチに、同じ変更の新しいコミットが作られます。",
+      "blocks": [
+        {"type": "p", "text": "「作業中のブランチにある誤字の修正だけを、先に `main` に入れたい」。こんなときは、ブランチ全体をマージするのではなく、必要なコミットだけを写します。"},
+        {"type": "code", "lang": "shell", "caption": "ハッシュを調べて、main に写す", "code": "git log --oneline add-soup\ngit switch main\ngit cherry-pick 6c1d03f"},
+        {
+          "type": "branch",
+          "states": [
+            {
+              "caption": "実行前",
+              "state": {
+                "commits": [{"id": "A"}, {"id": "B", "parents": ["A"]}, {"id": "C", "parents": ["A"]}, {"id": "D", "parents": ["C"]}],
+                "branches": {"main": "B", "add-soup": "D"},
+                "head": "main"
+              }
+            },
+            {
+              "caption": "C を main に取り込んだあと",
+              "state": {
+                "commits": [
+                  {"id": "A"},
+                  {"id": "B", "parents": ["A"]},
+                  {"id": "C2", "parents": ["B"], "label": "C'"},
+                  {"id": "C", "parents": ["A"]},
+                  {"id": "D", "parents": ["C"]}
+                ],
+                "branches": {"main": "C2", "add-soup": "D"},
+                "head": "main",
+                "highlight": ["C2"]
+              }
+            }
+          ],
+          "note": "元の C は `add-soup` に残ったままで、同じ変更の C' が `main` に作られます。"
+        },
+        {"type": "h", "text": "間違ったブランチでコミットしたとき"},
+        {"type": "p", "text": "`main` にコミットするつもりはなかったのに、というときは、次の手順でコミットを引っ越しできます。まだ push していないことが前提です。"},
+        {
+          "type": "steps",
+          "items": [
+            "`git switch add-soup` で、正しいブランチに移る",
+            "`git cherry-pick main` で、`main` の先端のコミットを写す",
+            "`git switch main` で戻る",
+            "`git reset --hard HEAD~1` で、`main` から1つ取り除く"
+          ]
+        },
+        {
+          "type": "note",
+          "kind": "caution",
+          "text": "手順4の `git reset --hard` は、コミットしていない変更も消します。`git status` で残っている変更がないこと、手順2でコミットが写せたことを `git log` で確かめてから実行しましょう。"
+        },
+        {"type": "note", "kind": "pitfall", "text": "同じ変更が別のコミットとして2つできるので、多用すると履歴が分かりにくくなります。ブランチ全体を取り込めるなら、マージを使いましょう。"}
+      ],
+      "entryIds": ["git-cherry-pick", "git-log", "git-reset-hard"],
+      "sources": [{"title": "git cherry-pick（英語）", "url": "https://git-scm.com/docs/git-cherry-pick"}]
+    }
+  ]
+}

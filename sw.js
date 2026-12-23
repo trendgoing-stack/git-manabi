@@ -2,10 +2,10 @@
 //
 // ★ アプリや辞書データを更新したら VERSION を必ず上げる（上げないと利用者に届かない）。
 //   SHELL にファイルを追加・削除したときも上げる。手順は README.md を参照。
-const VERSION = '1.1.0-2';
+const VERSION = '1.2.0-1';
 const CACHE = `gitdict-${VERSION}`;
 
-// アプリ本体（data/ の JSON は meta.json の entryFiles を読んで追加する）
+// アプリ本体（data/ の JSON は meta.json の entryFiles・textFiles を読んで追加する）
 const SHELL = [
   './',
   './index.html',
@@ -26,7 +26,9 @@ const SHELL = [
   './js/config.js',
   './js/data.js',
   './js/diagram.js',
+  './js/figure.js',
   './js/flow.js',
+  './js/lesson.js',
   './js/markup.js',
   './js/normalize.js',
   './js/pwa.js',
@@ -40,8 +42,10 @@ const SHELL = [
   './js/ui/builder-ui.js',
   './js/ui/chrome.js',
   './js/ui/copy.js',
+  './js/ui/diagram-ui.js',
   './js/ui/dialog.js',
   './js/ui/dom.js',
+  './js/ui/lesson-ui.js',
   './js/ui/rich.js',
   './js/ui/sheet.js',
   './js/ui/toast.js',
@@ -54,6 +58,7 @@ const SHELL = [
   './js/views/search.js',
   './js/views/settings.js',
   './js/views/snippet.js',
+  './js/views/text.js',
   './js/views/trouble.js',
 ];
 const DATA_FIXED = ['./data/meta.json', './data/flows.json', './data/glossary.json', './data/quiz.json', './data/scenes.json'];
@@ -66,11 +71,11 @@ self.addEventListener('install', (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       await cache.addAll(SHELL.map(fresh));
-      // 辞書データ：meta.json に書かれたエントリファイルも含めて取得する
+      // 辞書データ：meta.json に書かれたエントリとテキストのファイルも含めて取得する
       const metaRes = await fetch(fresh('./data/meta.json'));
       const meta = await metaRes.clone().json();
-      const entryFiles = (meta.entryFiles || []).map((f) => './data/' + f);
-      await cache.addAll([...DATA_FIXED, ...entryFiles].map(fresh));
+      const listed = [...(meta.entryFiles || []), ...(meta.textFiles || [])].map((f) => './data/' + f);
+      await cache.addAll([...DATA_FIXED, ...listed].map(fresh));
       // skipWaiting はしない。画面の「更新があります」をタップしたときに切り替える
     })()
   );
